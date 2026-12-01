@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Volume2, VolumeX } from 'lucide-react'
+import { HOME_VIDEO_SRC } from './VideoArea'
 
 // Assets
 import angelWaterBg from '../assets/bg/bg123.webp'
@@ -13,8 +14,6 @@ import bottle3 from '../assets/product/r.webp'
 import bottle4 from '../assets/product/j.webp'
 
 const HERO_BG_SRC = (angelWaterBg as any)?.src || angelWaterBg
-const MOBILE_VIDEO_DIRECT_SRC =
-  'https://res.cloudinary.com/o2iumbkf/video/upload/q_auto,f_auto/video.mp4'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -389,7 +388,7 @@ export default function HomeHero() {
           <div className="w-full h-full relative rounded-[28px] overflow-hidden bg-neutral-900 shadow-[0_20px_48px_-12px_rgba(0,0,0,0.22)]">
             <video
               ref={mobileVideoRef}
-              src={MOBILE_VIDEO_DIRECT_SRC}
+              src={HOME_VIDEO_SRC}
               autoPlay
               loop
               muted={isMuted}

@@ -1,38 +1,12 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import { Star } from 'lucide-react'
+import YouTubeAmbientPlayer, { extractYouTubeId } from './YouTubeAmbientPlayer'
 
-export const HOME_VIDEO_SRC = 'https://player.cloudinary.com/embed/?cloud_name=o2iumbkf&public_id=video'
-export const FRAGRANCES_VIDEO_SRC = 'https://player.cloudinary.com/embed/?cloud_name=o2iumbkf&public_id=WhatsApp_Video_2026-10-28_at_12.32.21_PM'
+export const HOME_VIDEO_SRC = '/videos/home.mp4'
+export const FRAGRANCES_VIDEO_SRC = 'https://youtu.be/OnDniTVONwo?si=rFEQnDvKpksCw4C5'
 
 const Vid = HOME_VIDEO_SRC
-
-function resolveMediaSource(src: string): { streamUrl: string; embedUrl: string } {
-  if (src.includes('player.cloudinary.com/embed')) {
-    try {
-      const url = new URL(src)
-      const cloudName = url.searchParams.get('cloud_name')
-      const publicId = url.searchParams.get('public_id')
-      if (cloudName && publicId) {
-        return {
-          streamUrl: `https://res.cloudinary.com/${cloudName}/video/upload/${publicId}.mp4`,
-          embedUrl: src,
-        }
-      }
-    } catch {}
-  } else if (src.includes('res.cloudinary.com') && src.includes('/video/upload/')) {
-    try {
-      const match = src.match(/res\.cloudinary\.com\/([^/]+)\/video\/upload\/(?:v\d+\/)?(.+?)(?:\.[^.]+)?$/)
-      if (match) {
-        return {
-          streamUrl: src,
-          embedUrl: `https://player.cloudinary.com/embed/?cloud_name=${match[1]}&public_id=${match[2]}`,
-        }
-      }
-    } catch {}
-  }
-  return { streamUrl: src, embedUrl: src }
-}
 
 interface BrandStoryProtocolProps {
   videoSrc?: string
@@ -77,7 +51,6 @@ export default function BrandStoryProtocol({
   videoPoster = 'https://placehold.co/1578x888',
 }: BrandStoryProtocolProps) {
   const [isMuted, setIsMuted] = useState<boolean>(true)
-  const [useIframeFallback, setUseIframeFallback] = useState<boolean>(false)
   const [isMobile, setIsMobile] = useState<boolean>(false)
   const videoRef = useRef<HTMLVideoElement>(null)
 
@@ -91,17 +64,17 @@ export default function BrandStoryProtocol({
   }, [])
 
   const activeVideoSrc = isMobile ? FRAGRANCES_VIDEO_SRC : videoSrc
-  const media = resolveMediaSource(activeVideoSrc)
-
-  useEffect(() => {
-    setUseIframeFallback(false)
-  }, [activeVideoSrc])
+  const isYouTube = Boolean(extractYouTubeId(activeVideoSrc))
+  const hasVideo = Boolean(activeVideoSrc)
 
   const toggleSound = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !videoRef.current.muted
-      setIsMuted(videoRef.current.muted)
-    }
+    setIsMuted((prev) => {
+      const next = !prev
+      if (videoRef.current) {
+        videoRef.current.muted = next
+      }
+      return next
+    })
   }
 
   return (
@@ -116,26 +89,23 @@ export default function BrandStoryProtocol({
             PART 1: CINEMATIC 16:9 VIDEO FRAME
             ======================================================== */}
         <div className="w-full aspect-video max-h-[760px] relative bg-neutral-900 rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.15)] group border border-black/5">
-          {useIframeFallback ? (
-            <iframe
-              src={`${media.embedUrl}${media.embedUrl.includes('?') ? '&' : '?'}autoplay=true&loop=true&muted=true`}
-              className="w-full h-full border-0 select-none"
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-              allowFullScreen
+          {isYouTube ? (
+            <YouTubeAmbientPlayer
+              src={activeVideoSrc}
+              muted={isMuted}
               title="Chembros Craftsmanship"
             />
-          ) : media.streamUrl ? (
+          ) : activeVideoSrc ? (
             <video
-              key={media.streamUrl}
+              key={activeVideoSrc}
               ref={videoRef}
               className="w-full h-full object-cover select-none pointer-events-none"
-              src={media.streamUrl}
+              src={activeVideoSrc}
               poster={videoPoster}
               autoPlay
               loop
               muted={isMuted}
               playsInline
-              onError={() => setUseIframeFallback(true)}
             />
           ) : (
             <img
@@ -147,7 +117,7 @@ export default function BrandStoryProtocol({
           )}
 
           {/* Sound Control Pill */}
-          {!useIframeFallback && media.streamUrl && (
+          {hasVideo && (
             <button
               type="button"
               onClick={toggleSound}
