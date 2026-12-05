@@ -1,19 +1,15 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import FaqsPage from '@/views/FaqsPage'
 
-export const metadata = {
-  title: 'FAQs | CHEM BROS — Luxury Fine Perfumery',
+export const metadata: Metadata = {
+  title: 'Frequently Asked Questions',
   description:
-    'Find answers to common questions about CHEM BROS fragrances, extrait de parfum concentrations, ingredients, orders, payments, shipping, returns and product care.',
-  keywords: [
-    'CHEM BROS FAQs',
-    'Perfume FAQs',
-    'Extrait de Parfum',
-    'Luxury Perfume Care',
-    'Perfume Shipping and Returns',
-    'Indian Fine Perfumery',
-  ],
-};
+    'Find answers to common questions about CHEM BROS fragrances, 25% Extrait de Parfum concentration, ingredients, orders, payments, shipping, and care.',
+  alternates: {
+    canonical: '/faqs',
+  },
+}
 
 export default function Page() {
   return (
@@ -22,4 +18,3 @@ export default function Page() {
     </Suspense>
   )
 }
-

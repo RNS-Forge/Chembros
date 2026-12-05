@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Star } from 'lucide-react'
 import YouTubeAmbientPlayer, { extractYouTubeId } from './YouTubeAmbientPlayer'
 
-export const HOME_VIDEO_SRC = '/videos/home.mp4'
+export const HOME_VIDEO_SRC = 'https://exqcjtlmocyxeyamelvf.supabase.co/storage/v1/object/public/videos/IMG_4053.MOV'
 export const FRAGRANCES_VIDEO_SRC = 'https://youtu.be/OnDniTVONwo?si=rFEQnDvKpksCw4C5'
 
 const Vid = HOME_VIDEO_SRC

@@ -2,34 +2,94 @@ import type { Metadata } from 'next'
 import Script from 'next/script'
 import './globals.css'
 import ClientProviders from '@/components/ClientProviders'
+import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/seo'
 
 export const metadata: Metadata = {
-  title: 'CHEM BROS | Luxury Extrait de Parfum from India',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'CHEM BROS | Luxury Extrait de Parfum from India',
+    template: '%s | CHEM BROS',
+  },
   description:
-    'Discover CHEM BROS — a new expression of Indian fine perfumery. Explore distinctive extrait de parfum crafted through botanical heritage, natural extractions and modern chemistry.',
+    'Discover CHEM BROS — Indian fine perfumery crafted in Madurai at 25% fragrance oil concentration. Explore the Molecule Series and The Discovery Archive Extrait de Parfum.',
   keywords: [
     'CHEM BROS',
-    'Luxury Perfumes',
+    'Chemical Brothers Perfumery',
+    'Luxury Perfumes India',
     'Extrait de Parfum',
-    'Indian Perfumery',
-    'Fine Fragrances',
-    'Botanical Perfumes',
+    '25% fragrance oil concentration',
+    'Molecule Series',
+    'The Discovery Archive',
+    'Indian Fine Perfumery',
+    'Madurai Perfume House',
     'Molecule J',
     'Molecule T',
     'Molecule R',
     'Molecule X',
   ],
+  authors: [{ name: 'CHEM BROS — Chemical Brothers Perfumery LLP' }],
+  creator: 'CHEM BROS',
+  publisher: 'Chemical Brothers Perfumery LLP',
+  alternates: {
+    canonical: '/',
+  },
   icons: {
     icon: '/favicon.svg',
+    apple: '/assets/email-logo.png',
   },
   openGraph: {
-    title: 'CHEM BROS | Luxury Fragrance, Reimagined',
+    title: 'CHEM BROS | Luxury Extrait de Parfum from India',
     description:
-      'Rooted in Madurai. Crafted for a wider world. Discover a new architecture of fine fragrance.',
+      'Rooted in Tamil Nadu. Crafted for the world. Explore the CHEM BROS Molecule Series — four distinctive Extraits de Parfum formulated at 25% concentration.',
+    url: SITE_URL,
     siteName: 'CHEM BROS',
+    locale: 'en_IN',
     type: 'website',
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: 'CHEM BROS — Molecule Series Extrait de Parfum',
+      },
+    ],
   },
-};
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CHEM BROS | Luxury Extrait de Parfum from India',
+    description:
+      'Explore the CHEM BROS Molecule Series & The Discovery Archive — 25% Extrait de Parfum crafted in Madurai, India.',
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+}
+
+const organizationJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'CHEM BROS',
+  legalName: 'Chemical Brothers Perfumery LLP',
+  url: SITE_URL,
+  logo: `${SITE_URL}/assets/email-logo.png`,
+  email: 'connect@thechemicalbrothers.in',
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Madurai',
+    addressRegion: 'Tamil Nadu',
+    addressCountry: 'IN',
+  },
+  sameAs: ['https://www.instagram.com/chembrosmadurai'],
+}
 
 export default function RootLayout({
   children,
@@ -46,6 +106,10 @@ export default function RootLayout({
           rel="stylesheet"
         />
         <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="beforeInteractive" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
       </head>
       <body suppressHydrationWarning>
         <ClientProviders>{children}</ClientProviders>
