@@ -72,6 +72,9 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
+  verification: {
+    google: '4mYmqYEm9TGiK4Qz6aK3AO3jk2Iewvnas5a8BrJAJyI',
+  },
 }
 
 const organizationJsonLd = {
