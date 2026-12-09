@@ -3,7 +3,19 @@ import type { CartItem, Product } from '@/types'
 declare global {
   interface Window {
     dataLayer?: Array<Record<string, any>>
+    fbq?: (...args: any[]) => void
   }
+}
+
+function trackFbq(eventName: string, params?: Record<string, any>) {
+  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
+  try {
+    if (params) {
+      window.fbq('track', eventName, params)
+    } else {
+      window.fbq('track', eventName)
+    }
+  } catch {}
 }
 
 export interface Ga4Item {
@@ -57,20 +69,38 @@ export function trackViewItemList(products: Product[], listName = 'Fragrance Col
 
 export function trackViewItem(product: Product) {
   if (!product) return
+  const item = toGaItem(product, 1)
   pushEcommerceEvent('view_item', {
     currency: 'INR',
-    value: Number(product.price) || 0,
-    items: [toGaItem(product, 1)],
+    value: item.price,
+    items: [item],
+  })
+  trackFbq('ViewContent', {
+    content_ids: [item.item_id],
+    content_name: item.item_name,
+    content_type: 'product',
+    currency: 'INR',
+    value: item.price,
   })
 }
 
 export function trackAddToCart(product: Product, quantity = 1) {
   if (!product) return
   const qty = Math.max(1, Number(quantity) || 1)
+  const item = toGaItem(product, qty)
+  const value = item.price * qty
   pushEcommerceEvent('add_to_cart', {
     currency: 'INR',
-    value: (Number(product.price) || 0) * qty,
-    items: [toGaItem(product, qty)],
+    value,
+    items: [item],
+  })
+  trackFbq('AddToCart', {
+    content_ids: [item.item_id],
+    content_name: item.item_name,
+    content_type: 'product',
+    currency: 'INR',
+    value,
+    num_items: qty,
   })
 }
 
@@ -95,10 +125,18 @@ export function trackViewCart(items: CartItem[], subtotal: number) {
 
 export function trackBeginCheckout(items: CartItem[], value: number) {
   if (!Array.isArray(items) || items.length === 0) return
+  const gaItems = items.map((it, idx) => toGaItem(it.product, it.quantity, idx))
   pushEcommerceEvent('begin_checkout', {
     currency: 'INR',
     value: Number(value) || 0,
-    items: items.map((it, idx) => toGaItem(it.product, it.quantity, idx)),
+    items: gaItems,
+  })
+  trackFbq('InitiateCheckout', {
+    content_ids: gaItems.map((i) => i.item_id),
+    content_type: 'product',
+    currency: 'INR',
+    value: Number(value) || 0,
+    num_items: gaItems.reduce((sum, i) => sum + i.quantity, 0),
   })
 }
 
@@ -131,13 +169,23 @@ export function trackPurchase(order: {
   const productSubtotal = Math.max(0, total - shipping)
   const tax = Math.round((productSubtotal - productSubtotal / 1.18) * 100) / 100
 
+  const gaItems = items.map((it, idx) => toGaItem(it, it.quantity || 1, idx))
+
   pushEcommerceEvent('purchase', {
     transaction_id: order.order_number,
     currency: 'INR',
     value: total,
     tax,
     shipping,
-    items: items.map((it, idx) => toGaItem(it, it.quantity || 1, idx)),
+    items: gaItems,
+  })
+
+  trackFbq('Purchase', {
+    content_ids: gaItems.map((i) => i.item_id),
+    content_type: 'product',
+    currency: 'INR',
+    value: total,
+    num_items: gaItems.reduce((sum, i) => sum + i.quantity, 0),
   })
 
   try {
