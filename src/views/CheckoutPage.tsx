@@ -8,7 +8,7 @@ import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
 import { createOrderApi, verifyOrderPaymentApi, updateProfileApi } from '../services/api'
-import { trackBeginCheckout, trackAddShippingInfo } from '../lib/analytics'
+import { trackBeginCheckout, trackAddShippingInfo, trackAddPaymentInfo } from '../lib/analytics'
 import {
   Lock,
   CreditCard,
@@ -276,6 +276,7 @@ export default function CheckoutPage() {
       const formattedShippingAddress = `${finalAddress}, ${finalCity}, ${finalState} - ${finalPin}`
 
       trackAddShippingInfo(items, finalTotal, selectedDeliveryMethod)
+      trackAddPaymentInfo(items, finalTotal, { email: finalEmail, phone: finalPhone })
 
       const orderRes = await createOrderApi({
         customer_name: finalName,

@@ -10,6 +10,7 @@ import SmoothScroll from '@/components/SmoothScroll'
 import CartDrawer from '@/components/CartDrawer'
 import AuthModal from '@/components/AuthModal'
 import ProfileModal from '@/components/ProfileModal'
+import { trackPageView } from '@/lib/analytics'
 
 export default function ClientProviders({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -18,11 +19,13 @@ export default function ClientProviders({ children }: { children: React.ReactNod
   useEffect(() => {
     if (isFirstLoad.current) {
       isFirstLoad.current = false
+      // Send server-side CAPI PageView matching layout.tsx browser Pixel eventID
+      if (typeof window !== 'undefined' && window.__metaPageViewId) {
+        trackPageView(window.__metaPageViewId)
+      }
       return
     }
-    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
-      window.fbq('track', 'PageView')
-    }
+    trackPageView()
   }, [pathname])
 
   return (

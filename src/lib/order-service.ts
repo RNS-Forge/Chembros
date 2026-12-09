@@ -1,6 +1,8 @@
 import { supabaseAdmin } from './supabase-admin'
 import { sendOrderPlacedEmail } from './email-service'
 import { recordAuditLog } from './audit-log-service'
+import { sendMetaCapiEvent } from './meta-capi'
+import { serverConfig } from './server-config'
 
 export interface PendingOrderPayload {
   order_number: string
@@ -217,6 +219,24 @@ export async function persistPaidOrder(payload: PendingOrderPayload): Promise<Pe
     details: `Order #${payload.order_number} confirmed (₹${Number(payload.total_amount).toLocaleString('en-IN')}) for ${payload.customer_name || payload.customer_email}.`,
     user_email: payload.customer_email,
     status: 'SUCCESS',
+  })
+
+  // Server-side Meta Conversions API Purchase event (matches browser eventID: purchase_<order_number>)
+  const orderItems = payload.items || []
+  await sendMetaCapiEvent({
+    eventName: 'Purchase',
+    eventId: `purchase_${payload.order_number}`,
+    eventSourceUrl: `${serverConfig.FRONTEND_URL}/order-confirmation?order_id=${encodeURIComponent(payload.order_number)}`,
+    email: payload.customer_email,
+    phone: payload.customer_phone,
+    customData: {
+      currency: 'INR',
+      value: Number(payload.total_amount) || 0,
+      order_id: payload.order_number,
+      content_type: 'product',
+      content_ids: orderItems.map((it: any) => String(it.slug || it.product_id || it.id || it.name)),
+      num_items: orderItems.reduce((sum: number, it: any) => sum + (Number(it.quantity) || 1), 0),
+    },
   })
 
   return { created: true, alreadyExisted: false, order: inserted }

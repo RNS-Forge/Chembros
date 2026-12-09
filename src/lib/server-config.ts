@@ -35,6 +35,9 @@ export const serverConfig = {
     process.env.FRONTEND_URL ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
   ).trim().replace(/\/+$/, ''),
+
+  META_PIXEL_ID: (process.env.META_PIXEL_ID || '1411678400862572').trim(),
+  META_CAPI_TOKEN: (process.env.META_CAPI_TOKEN || '').trim(),
 }
 
 /**

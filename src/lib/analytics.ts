@@ -4,18 +4,8 @@ declare global {
   interface Window {
     dataLayer?: Array<Record<string, any>>
     fbq?: (...args: any[]) => void
+    __metaPageViewId?: string
   }
-}
-
-function trackFbq(eventName: string, params?: Record<string, any>) {
-  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
-  try {
-    if (params) {
-      window.fbq('track', eventName, params)
-    } else {
-      window.fbq('track', eventName)
-    }
-  } catch {}
 }
 
 export interface Ga4Item {
@@ -26,6 +16,75 @@ export interface Ga4Item {
   item_variant?: string
   price: number
   quantity: number
+}
+
+function createMetaEventId(prefix = 'evt'): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+}
+
+function getBrowserMetaCookies(): { fbp?: string; fbc?: string } {
+  if (typeof document === 'undefined') return {}
+  try {
+    const cookieStr = document.cookie || ''
+    const fbpMatch = cookieStr.match(/(?:^|;\s*)_fbp=([^;]+)/)
+    const fbcMatch = cookieStr.match(/(?:^|;\s*)_fbc=([^;]+)/)
+    let fbc = fbcMatch ? decodeURIComponent(fbcMatch[1]) : undefined
+    if (!fbc && typeof window !== 'undefined') {
+      const fbclid = new URLSearchParams(window.location.search).get('fbclid')
+      if (fbclid) {
+        fbc = `fb.1.${Date.now()}.${fbclid}`
+      }
+    }
+    return {
+      fbp: fbpMatch ? decodeURIComponent(fbpMatch[1]) : undefined,
+      fbc,
+    }
+  } catch {
+    return {}
+  }
+}
+
+function sendCapiFromBrowser(
+  eventName: 'PageView' | 'ViewContent' | 'AddToCart' | 'InitiateCheckout' | 'AddPaymentInfo' | 'Purchase',
+  eventId: string,
+  customData?: Record<string, any>,
+  userContact?: { email?: string; phone?: string }
+) {
+  if (typeof window === 'undefined') return
+  try {
+    const token = localStorage.getItem('chembros_token') || ''
+    const cookies = getBrowserMetaCookies()
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (token) headers.Authorization = `Bearer ${token}`
+
+    fetch('/api/meta/events', {
+      method: 'POST',
+      headers,
+      keepalive: true,
+      body: JSON.stringify({
+        event_name: eventName,
+        event_id: eventId,
+        event_source_url: window.location.href,
+        user_data: {
+          email: userContact?.email || undefined,
+          phone: userContact?.phone || undefined,
+          fbp: cookies.fbp,
+          fbc: cookies.fbc,
+        },
+        custom_data: customData,
+      }),
+    }).catch(() => {})
+  } catch {}
+}
+
+function trackFbq(eventName: string, params: Record<string, any> | undefined, eventId: string) {
+  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
+  try {
+    window.fbq('track', eventName, params || {}, { eventID: eventId })
+  } catch {}
 }
 
 function toGaItem(
@@ -59,6 +118,18 @@ function pushEcommerceEvent(event: string, ecommerce: Record<string, any>) {
   })
 }
 
+export function trackPageView(initialPixelEventId?: string) {
+  if (typeof window === 'undefined') return
+  if (initialPixelEventId) {
+    // Browser Pixel already fired in layout.tsx with this exact eventID — send matching CAPI only
+    sendCapiFromBrowser('PageView', initialPixelEventId)
+    return
+  }
+  const eventId = createMetaEventId('pv')
+  trackFbq('PageView', undefined, eventId)
+  sendCapiFromBrowser('PageView', eventId)
+}
+
 export function trackViewItemList(products: Product[], listName = 'Fragrance Collection') {
   if (!Array.isArray(products) || products.length === 0) return
   pushEcommerceEvent('view_item_list', {
@@ -75,13 +146,17 @@ export function trackViewItem(product: Product) {
     value: item.price,
     items: [item],
   })
-  trackFbq('ViewContent', {
+
+  const eventId = createMetaEventId('vc')
+  const metaData = {
     content_ids: [item.item_id],
     content_name: item.item_name,
     content_type: 'product',
     currency: 'INR',
     value: item.price,
-  })
+  }
+  trackFbq('ViewContent', metaData, eventId)
+  sendCapiFromBrowser('ViewContent', eventId, metaData)
 }
 
 export function trackAddToCart(product: Product, quantity = 1) {
@@ -94,14 +169,18 @@ export function trackAddToCart(product: Product, quantity = 1) {
     value,
     items: [item],
   })
-  trackFbq('AddToCart', {
+
+  const eventId = createMetaEventId('atc')
+  const metaData = {
     content_ids: [item.item_id],
     content_name: item.item_name,
     content_type: 'product',
     currency: 'INR',
     value,
     num_items: qty,
-  })
+  }
+  trackFbq('AddToCart', metaData, eventId)
+  sendCapiFromBrowser('AddToCart', eventId, metaData)
 }
 
 export function trackRemoveFromCart(product: Product, quantity = 1) {
@@ -126,18 +205,23 @@ export function trackViewCart(items: CartItem[], subtotal: number) {
 export function trackBeginCheckout(items: CartItem[], value: number) {
   if (!Array.isArray(items) || items.length === 0) return
   const gaItems = items.map((it, idx) => toGaItem(it.product, it.quantity, idx))
+  const totalValue = Number(value) || 0
   pushEcommerceEvent('begin_checkout', {
     currency: 'INR',
-    value: Number(value) || 0,
+    value: totalValue,
     items: gaItems,
   })
-  trackFbq('InitiateCheckout', {
+
+  const eventId = createMetaEventId('ic')
+  const metaData = {
     content_ids: gaItems.map((i) => i.item_id),
     content_type: 'product',
     currency: 'INR',
-    value: Number(value) || 0,
+    value: totalValue,
     num_items: gaItems.reduce((sum, i) => sum + i.quantity, 0),
-  })
+  }
+  trackFbq('InitiateCheckout', metaData, eventId)
+  sendCapiFromBrowser('InitiateCheckout', eventId, metaData)
 }
 
 export function trackAddShippingInfo(items: CartItem[], value: number, shippingTier = 'Standard') {
@@ -150,10 +234,40 @@ export function trackAddShippingInfo(items: CartItem[], value: number, shippingT
   })
 }
 
+export function trackAddPaymentInfo(
+  items: CartItem[],
+  value: number,
+  userContact?: { email?: string; phone?: string }
+) {
+  if (!Array.isArray(items) || items.length === 0) return
+  const gaItems = items.map((it, idx) => toGaItem(it.product, it.quantity, idx))
+  const totalValue = Number(value) || 0
+
+  pushEcommerceEvent('add_payment_info', {
+    currency: 'INR',
+    value: totalValue,
+    payment_type: 'Cashfree PG',
+    items: gaItems,
+  })
+
+  const eventId = createMetaEventId('api')
+  const metaData = {
+    content_ids: gaItems.map((i) => i.item_id),
+    content_type: 'product',
+    currency: 'INR',
+    value: totalValue,
+    num_items: gaItems.reduce((sum, i) => sum + i.quantity, 0),
+  }
+  trackFbq('AddPaymentInfo', metaData, eventId)
+  sendCapiFromBrowser('AddPaymentInfo', eventId, metaData, userContact)
+}
+
 export function trackPurchase(order: {
   order_number: string
   total_amount: number
   shipping_fee?: number
+  customer_email?: string
+  customer_phone?: string
   items: any[]
 }) {
   if (typeof window === 'undefined' || !order?.order_number) return
@@ -168,7 +282,6 @@ export function trackPurchase(order: {
   // Inclusive 18% GST portion on product subtotal
   const productSubtotal = Math.max(0, total - shipping)
   const tax = Math.round((productSubtotal - productSubtotal / 1.18) * 100) / 100
-
   const gaItems = items.map((it, idx) => toGaItem(it, it.quantity || 1, idx))
 
   pushEcommerceEvent('purchase', {
@@ -180,12 +293,20 @@ export function trackPurchase(order: {
     items: gaItems,
   })
 
-  trackFbq('Purchase', {
+  // Shared deterministic event_id matches server-side order-service.ts CAPI Purchase event
+  const eventId = `purchase_${order.order_number}`
+  const metaData = {
     content_ids: gaItems.map((i) => i.item_id),
     content_type: 'product',
     currency: 'INR',
     value: total,
+    order_id: order.order_number,
     num_items: gaItems.reduce((sum, i) => sum + i.quantity, 0),
+  }
+  trackFbq('Purchase', metaData, eventId)
+  sendCapiFromBrowser('Purchase', eventId, metaData, {
+    email: order.customer_email,
+    phone: order.customer_phone,
   })
 
   try {
