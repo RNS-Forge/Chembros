@@ -5,6 +5,7 @@ import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
 import type { Order } from '../types'
 import { getOrderByNumberApi, verifyOrderPaymentApi } from '../services/api'
+import { trackPurchase } from '../lib/analytics'
 import {
   CheckCircle2,
   Package,
@@ -86,6 +87,14 @@ export default function OrderConfirmationPage() {
   }, [orderNumber])
 
   const isPaid = order?.payment_status === 'PAID'
+
+  useEffect(() => {
+    if (!order || order.payment_status !== 'PAID') return
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/track-order')) return
+    const ageMs = order.created_at ? Date.now() - new Date(order.created_at).getTime() : 0
+    if (ageMs > 60 * 60 * 1000) return
+    trackPurchase(order)
+  }, [order?.order_number, order?.payment_status])
 
   if (loading) {
     return (

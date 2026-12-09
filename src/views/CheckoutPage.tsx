@@ -1,5 +1,5 @@
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
@@ -8,6 +8,7 @@ import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
 import { createOrderApi, verifyOrderPaymentApi, updateProfileApi } from '../services/api'
+import { trackBeginCheckout, trackAddShippingInfo } from '../lib/analytics'
 import {
   Lock,
   CreditCard,
@@ -176,6 +177,14 @@ export default function CheckoutPage() {
   const cgst = Math.ceil(totalGst / 2)
   const sgst = Math.floor(totalGst / 2)
 
+  const hasTrackedCheckoutRef = useRef(false)
+  useEffect(() => {
+    if (!hasTrackedCheckoutRef.current && items.length > 0) {
+      hasTrackedCheckoutRef.current = true
+      trackBeginCheckout(items, finalTotal)
+    }
+  }, [items.length])
+
   // Max Cart Value Limit enforcement
   const maxCartLimit = settings.max_cart_value || 0
   const isMaxCartExceeded = maxCartLimit > 0 && subtotal > maxCartLimit
@@ -265,6 +274,8 @@ export default function CheckoutPage() {
       }
 
       const formattedShippingAddress = `${finalAddress}, ${finalCity}, ${finalState} - ${finalPin}`
+
+      trackAddShippingInfo(items, finalTotal, selectedDeliveryMethod)
 
       const orderRes = await createOrderApi({
         customer_name: finalName,

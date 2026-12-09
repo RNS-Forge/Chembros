@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { getProductsApi, getCachedProductsSync } from '../services/api'
 import type { Product } from '../types'
@@ -14,6 +14,7 @@ import bottleRRaw from '../assets/product/r.webp'
 import discoveryRaw from '../assets/bg/archiveimg.webp'
 import { CleanProductImage } from '../lib/image-cleaner'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
+import { trackViewItemList } from '../lib/analytics'
 
 const getFragranceBottleFallback = (prod: Product): string => {
   const s = (prod.slug || '').toLowerCase()
@@ -32,6 +33,14 @@ export default function Fragrances() {
   const initialProducts = getCachedProductsSync() || []
   const [products, setProducts] = useState<Product[]>(initialProducts)
   const [loading, setLoading] = useState(initialProducts.length === 0)
+  const trackedListRef = useRef(false)
+
+  useEffect(() => {
+    if (!trackedListRef.current && products.length > 0) {
+      trackedListRef.current = true
+      trackViewItemList(products)
+    }
+  }, [products])
 
   useEffect(() => {
     let isMounted = true

@@ -15,6 +15,7 @@ import { usePlatformSettings } from '../context/PlatformSettingsContext'
 import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
 import { CleanProductImage } from '../lib/image-cleaner'
+import { trackViewItem } from '../lib/analytics'
 
 // Assets - Imported with defensive fallback handling
 import bottleImg from '../assets/bottle.png'
@@ -206,6 +207,9 @@ export default function ProductDetail() {
         }
 
         setProduct(detailData)
+        if (detailData) {
+          trackViewItem(detailData)
+        }
         setReviews(Array.isArray(reviewsData) ? reviewsData : [])
 
         if (Array.isArray(allProducts)) {

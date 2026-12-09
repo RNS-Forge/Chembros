@@ -4,6 +4,7 @@ import { Check, X } from 'lucide-react'
 import type { Product, CartItem } from '../types'
 import { useAuth } from './AuthContext'
 import { usePlatformSettings } from './PlatformSettingsContext'
+import { trackAddToCart, trackRemoveFromCart, trackViewCart } from '../lib/analytics'
 
 export interface CartContextType {
   items: CartItem[]
@@ -256,6 +257,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (openDrawer) {
       setIsCartOpen(true)
     }
+
+    trackAddToCart(product, quantity)
   }
 
   const dismissToast = () => {
@@ -264,6 +267,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   const removeFromCart = (productId: number | string) => {
+    const removed = items.find((item) => item.product.id === productId)
+    if (removed) {
+      trackRemoveFromCart(removed.product, removed.quantity)
+    }
     setItems((prev) => prev.filter((item) => item.product.id !== productId))
   }
 
@@ -292,7 +299,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
-  const openCart = () => setIsCartOpen(true)
+  const openCart = () => {
+    setIsCartOpen(true)
+    trackViewCart(items, subtotal)
+  }
   const closeCart = () => setIsCartOpen(false)
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
