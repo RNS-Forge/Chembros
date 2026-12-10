@@ -3665,21 +3665,58 @@ export default function AdminPage() {
                     <p className="text-[10px] text-neutral-400 mt-1">Official carrier shown on customer checkout, telemetry, and tax invoices.</p>
                   </div>
 
-                  {/* Default Delivery Charge */}
-                  <div>
-                    <label className="block font-semibold text-neutral-700 uppercase tracking-wider mb-1.5">
-                      Default Delivery Charge (₹) *
-                    </label>
+                  {/* Standard / Default Delivery Charge */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="block font-semibold text-neutral-700 uppercase tracking-wider">
+                        Standard Delivery Charge (₹) *
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                          {settingsForm.enable_delivery_charges !== false ? 'ON' : 'OFF'}
+                        </span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-label="Toggle Standard Delivery Charge"
+                          aria-checked={settingsForm.enable_delivery_charges !== false}
+                          onClick={() =>
+                            setSettingsForm({
+                              ...settingsForm,
+                              enable_delivery_charges: settingsForm.enable_delivery_charges === false,
+                            })
+                          }
+                          className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                            settingsForm.enable_delivery_charges !== false ? 'bg-[#4a2e70]' : 'bg-neutral-300'
+                          }`}
+                        >
+                          <div
+                            className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
+                              settingsForm.enable_delivery_charges !== false ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    </div>
                     <input
                       type="number"
                       min="0"
+                      disabled={settingsForm.enable_delivery_charges === false}
                       value={settingsForm.default_delivery_fee}
                       onChange={(e) =>
                         setSettingsForm({ ...settingsForm, default_delivery_fee: Math.max(0, Number(e.target.value)) })
                       }
-                      className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl font-mono text-black focus:outline-none focus:border-[#4a2e70]"
+                      className={`w-full px-4 py-2.5 border rounded-xl font-mono focus:outline-none ${
+                        settingsForm.enable_delivery_charges === false
+                          ? 'bg-neutral-100 border-neutral-200 text-neutral-400 cursor-not-allowed'
+                          : 'bg-neutral-50 border-neutral-300 text-black focus:border-[#4a2e70]'
+                      }`}
                     />
-                    <p className="text-[10px] text-neutral-400 mt-1">Base shipping charge applied when order is below complimentary threshold.</p>
+                    <p className="text-[10px] text-neutral-400 mt-1">
+                      {settingsForm.enable_delivery_charges === false
+                        ? 'OFF — Standard delivery charge is turned off (₹0 shipping on all orders).'
+                        : `ON — Charges ₹${settingsForm.default_delivery_fee} below the complimentary threshold (unless Regional Zones are ON below).`}
+                    </p>
                   </div>
 
                   {/* Estimated Transit Timeline */}
@@ -3799,18 +3836,50 @@ export default function AdminPage() {
 
                 {/* Sub-block: Location-Based Delivery Charges */}
                 <div className="pt-4 border-t border-neutral-100">
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between gap-4 mb-3">
                     <div>
                       <span className="font-bold text-black uppercase tracking-wider text-[11px] block">
                         Location-Based Delivery Charges (Regional Shipping Zones)
                       </span>
                       <p className="text-[10px] text-neutral-500">
-                        Customize delivery charge variations for specific client destinations and state postal zones.
+                        When enabled, regional zone rates override the Default Delivery Charge. Turn off to use the flat Default Delivery Charge across all states.
                       </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                        {settingsForm.enable_location_delivery_rates !== false ? 'Zone Rates On' : 'Zone Rates Off'}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-label="Enable Regional Shipping Zone Rates"
+                        aria-checked={settingsForm.enable_location_delivery_rates !== false}
+                        onClick={() =>
+                          setSettingsForm({
+                            ...settingsForm,
+                            enable_location_delivery_rates: settingsForm.enable_location_delivery_rates === false,
+                          })
+                        }
+                        className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                          settingsForm.enable_location_delivery_rates !== false ? 'bg-[#4a2e70]' : 'bg-neutral-300'
+                        }`}
+                      >
+                        <div
+                          className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
+                            settingsForm.enable_location_delivery_rates !== false ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div
+                    className={`grid grid-cols-1 md:grid-cols-3 gap-3 transition-opacity ${
+                      settingsForm.enable_delivery_charges === false || settingsForm.enable_location_delivery_rates === false
+                        ? 'opacity-50 pointer-events-none'
+                        : ''
+                    }`}
+                  >
                     {(settingsForm.location_delivery_rates || DEFAULT_PLATFORM_SETTINGS.location_delivery_rates || []).map((loc, idx) => (
                       <div key={loc.id || idx} className="p-3.5 bg-neutral-50 border border-neutral-200 rounded-2xl space-y-2">
                         <div className="flex items-center justify-between">

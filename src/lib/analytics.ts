@@ -88,12 +88,14 @@ function trackFbq(eventName: string, params: Record<string, any> | undefined, ev
 }
 
 function toGaItem(
-  product: Partial<Product> & { product_id?: number | string; name: string; price: number; volume_ml?: number },
+  product: Partial<Product> & { product_id?: number | string; product_slug?: string; name: string; price: number; volume_ml?: number },
   quantity = 1,
   index?: number
 ): Ga4Item & { index?: number } {
+  const rawSlug = product.slug || product.product_slug
+  const canonicalSlug = rawSlug === 'molecule-k' ? 'molecule-r' : rawSlug
   const item: Ga4Item & { index?: number } = {
-    item_id: String(product.slug || product.product_id || product.id || product.name),
+    item_id: String(canonicalSlug || product.product_id || product.id || product.name),
     item_name: product.name,
     item_brand: 'CHEM BROS',
     item_category: product.category || 'Extrait de Parfum',

@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { getUserFromAuthHeader } from '@/lib/auth-service'
 
 function formatOrder(row: any, isFullAccess = true) {
-  let parsedItems = []
+  let parsedItems: any[] = []
   if (typeof row.items === 'string') {
     try {
       parsedItems = JSON.parse(row.items)
@@ -100,7 +100,37 @@ export async function GET(
       )
     }
 
-    return NextResponse.json(formatOrder(order, Boolean(isOwner)))
+    const formatted = formatOrder(order, Boolean(isOwner))
+    if (Array.isArray(formatted.items) && formatted.items.some((it: any) => !it?.slug && (it?.product_id || it?.id))) {
+      const missingIds = Array.from(
+        new Set(
+          formatted.items
+            .filter((it: any) => !it?.slug && (it?.product_id || it?.id))
+            .map((it: any) => Number(it.product_id || it.id))
+            .filter((id: number) => !Number.isNaN(id) && id > 0)
+        )
+      )
+      if (missingIds.length > 0) {
+        const { data: prods } = await supabaseAdmin
+          .from('products')
+          .select('id, slug, category')
+          .in('id', missingIds)
+        if (Array.isArray(prods)) {
+          const prodMap = new Map(prods.map((p: any) => [Number(p.id), p]))
+          formatted.items = formatted.items.map((it: any) => {
+            const p = prodMap.get(Number(it.product_id || it.id))
+            if (!p) return it
+            const canonicalSlug = p.slug === 'molecule-k' ? 'molecule-r' : (p.slug || '')
+            return {
+              ...it,
+              slug: it.slug || canonicalSlug,
+              category: it.category || p.category,
+            }
+          })
+        }
+      }
+    }
+    return NextResponse.json(formatted)
   } catch (err: any) {
     console.error('Error in order detail API:', err)
     return NextResponse.json({ detail: err.message || 'Internal server error' }, { status: 500 })

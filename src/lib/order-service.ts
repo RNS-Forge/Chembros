@@ -141,6 +141,55 @@ export async function confirmPaidOrder(
  * Idempotent: if an order with the same order_number already exists, it transitions
  * any `Awaiting Payment` row to `PAID` or leaves an already-`PAID` row untouched.
  */
+/**
+ * Ensure every item carries its canonical product `slug` (used by GA4 purchase `item_id`
+ * and Meta CAPI `content_ids` to match product/cart events).
+ */
+async function enrichOrderItemsWithSlug(rawItems: any[]): Promise<any[]> {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return []
+  const missingIds = Array.from(
+    new Set(
+      rawItems
+        .filter((it) => !it?.slug && (it?.product_id || it?.id))
+        .map((it) => Number(it.product_id || it.id))
+        .filter((id) => !Number.isNaN(id) && id > 0)
+    )
+  )
+
+  let prodMap = new Map<number, { slug: string; category?: string }>()
+  if (missingIds.length > 0) {
+    try {
+      const { data } = await supabaseAdmin
+        .from('products')
+        .select('id, slug, category')
+        .in('id', missingIds)
+      if (Array.isArray(data)) {
+        prodMap = new Map(
+          data.map((p: any) => [
+            Number(p.id),
+            {
+              slug: p.slug === 'molecule-k' ? 'molecule-r' : (p.slug || ''),
+              category: p.category,
+            },
+          ])
+        )
+      }
+    } catch {}
+  }
+
+  return rawItems.map((it) => {
+    const pid = Number(it?.product_id || it?.id)
+    const meta = prodMap.get(pid)
+    const rawSlug = it?.slug || it?.product_slug || meta?.slug || ''
+    const canonicalSlug = rawSlug === 'molecule-k' ? 'molecule-r' : rawSlug
+    return {
+      ...it,
+      ...(canonicalSlug ? { slug: canonicalSlug } : {}),
+      ...(meta?.category && !it?.category ? { category: meta.category } : {}),
+    }
+  })
+}
+
 export async function persistPaidOrder(payload: PendingOrderPayload): Promise<PersistPaidOrderResult> {
   if (!payload || !payload.order_number) {
     return { created: false, alreadyExisted: false, error: 'Missing order payload.' }
@@ -160,6 +209,8 @@ export async function persistPaidOrder(payload: PendingOrderPayload): Promise<Pe
     return confirmPaidOrder(payload.order_number, payload)
   }
 
+  const enrichedItems = await enrichOrderItemsWithSlug(payload.items || [])
+
   // 2. Insert the confirmed, paid order.
   const { data: inserted, error: insErr } = await supabaseAdmin
     .from('orders')
@@ -170,7 +221,7 @@ export async function persistPaidOrder(payload: PendingOrderPayload): Promise<Pe
       customer_email: payload.customer_email,
       customer_phone: payload.customer_phone,
       shipping_address: payload.shipping_address,
-      items: JSON.stringify(payload.items || []),
+      items: JSON.stringify(enrichedItems),
       subtotal: payload.subtotal,
       shipping_fee: payload.shipping_fee,
       total_amount: payload.total_amount,
@@ -222,7 +273,7 @@ export async function persistPaidOrder(payload: PendingOrderPayload): Promise<Pe
   })
 
   // Server-side Meta Conversions API Purchase event (matches browser eventID: purchase_<order_number>)
-  const orderItems = payload.items || []
+  const orderItems = enrichedItems
   await sendMetaCapiEvent({
     eventName: 'Purchase',
     eventId: `purchase_${payload.order_number}`,
@@ -234,7 +285,7 @@ export async function persistPaidOrder(payload: PendingOrderPayload): Promise<Pe
       value: Number(payload.total_amount) || 0,
       order_id: payload.order_number,
       content_type: 'product',
-      content_ids: orderItems.map((it: any) => String(it.slug || it.product_id || it.id || it.name)),
+      content_ids: orderItems.map((it: any) => String(it.slug || it.product_slug || it.product_id || it.id || it.name)),
       num_items: orderItems.reduce((sum: number, it: any) => sum + (Number(it.quantity) || 1), 0),
     },
   })

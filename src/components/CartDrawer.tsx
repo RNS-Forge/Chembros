@@ -45,7 +45,11 @@ export default function CartDrawer() {
 
           {/* Complimentary Shipping Progress */}
           <div className="px-6 py-3 bg-neutral-50 border-b border-neutral-100 text-xs text-neutral-600">
-            {settings.enable_free_shipping ? (
+            {settings.enable_delivery_charges === false ? (
+              <span className="text-emerald-700 font-medium">
+                Complimentary white-glove shipping included on all orders!
+              </span>
+            ) : settings.enable_free_shipping ? (
               subtotal >= settings.free_shipping_threshold ? (
                 <span className="text-emerald-700 font-medium">
                   Complimentary white-glove shipping unlocked!
@@ -159,7 +163,11 @@ export default function CartDrawer() {
               <div className="flex justify-between text-xs text-neutral-600">
                 <span>Shipping ({settings.default_courier || 'Blue Dart'})</span>
                 <span className={shippingFee === 0 ? 'text-emerald-700 font-medium' : ''}>
-                  {shippingFee === 0 ? 'Free (Above ₹1,500)' : `₹${shippingFee} (Standard)`}
+                  {shippingFee === 0
+                    ? settings.enable_delivery_charges === false
+                      ? 'Complimentary Free'
+                      : `Free (Above ₹${(settings.free_shipping_threshold || 1500).toLocaleString('en-IN')})`
+                    : `₹${shippingFee} (Standard)`}
                 </span>
               </div>
               <div className="flex justify-between text-sm font-bold text-black pt-2 border-t border-neutral-200 items-baseline">

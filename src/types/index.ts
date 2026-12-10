@@ -179,7 +179,9 @@ export interface PlatformSettings {
 
   // 3. Shipping & Delivery Controls (Admin Configured)
   enable_delivery_methods: boolean
+  enable_delivery_charges?: boolean
   default_delivery_fee: number
+  enable_location_delivery_rates?: boolean
   enable_free_shipping: boolean
   free_shipping_threshold: number
   default_courier: string
@@ -218,7 +220,9 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
 
   // Shipping Dispatch
   enable_delivery_methods: false,
+  enable_delivery_charges: true,
   default_delivery_fee: 100,
+  enable_location_delivery_rates: true,
   enable_free_shipping: true,
   free_shipping_threshold: 1500,
   default_courier: 'Blue Dart Express',

@@ -132,10 +132,12 @@ export default function CheckoutPage() {
   }
 
   // Calculate dynamic delivery fee based on location rates and thresholds
+  const deliveryChargesEnabled = settings.enable_delivery_charges !== false
+  const locationRatesEnabled = settings.enable_location_delivery_rates !== false
   const effectiveState = (!useNewAddress && user?.state ? user.state : stateName).trim().toLowerCase()
   let matchedLocationFee: number | null = null
   let defaultZoneFee: number | null = null
-  if (Array.isArray(settings.location_delivery_rates)) {
+  if (deliveryChargesEnabled && locationRatesEnabled && Array.isArray(settings.location_delivery_rates)) {
     for (const loc of settings.location_delivery_rates) {
       if (!loc.states) continue
       const stateList = loc.states.split(',').map((s: string) => s.trim().toLowerCase()).filter(Boolean)
@@ -150,14 +152,16 @@ export default function CheckoutPage() {
     }
   }
 
-  const baseStandardFee = matchedLocationFee !== null
+  const baseStandardFee = !deliveryChargesEnabled
+    ? 0
+    : matchedLocationFee !== null
     ? matchedLocationFee
     : defaultZoneFee !== null
     ? defaultZoneFee
     : (typeof settings.default_delivery_fee === 'number' ? settings.default_delivery_fee : 100)
 
   const freeThreshold = typeof settings.free_shipping_threshold === 'number' ? settings.free_shipping_threshold : 1500
-  const isFreeShipping = settings.enable_free_shipping !== false && subtotal >= freeThreshold
+  const isFreeShipping = !deliveryChargesEnabled || (settings.enable_free_shipping !== false && subtotal >= freeThreshold)
   const standardShippingCost = isFreeShipping ? 0 : baseStandardFee
 
   const expressAddonFee = typeof settings.express_dispatch_fee === 'number' ? settings.express_dispatch_fee : 150
@@ -288,6 +292,7 @@ export default function CheckoutPage() {
         delivery_method: selectedDeliveryMethod,
         items: items.map((i) => ({
           product_id: i.product.id,
+          slug: i.product.slug,
           name: i.product.name,
           price: i.product.price,
           quantity: i.quantity,

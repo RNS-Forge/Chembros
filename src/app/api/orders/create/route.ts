@@ -66,7 +66,7 @@ export async function POST(req: Request) {
 
     const { data: dbProducts, error: prodErr } = await supabaseAdmin
       .from('products')
-      .select('id, name, price, volume_ml, stock')
+      .select('id, slug, name, category, price, volume_ml, stock')
       .in('id', productIds)
 
     if (prodErr || !dbProducts) {
@@ -91,10 +91,13 @@ export async function POST(req: Request) {
         )
       }
       const price = Number(dbProd.price)
+      const canonicalSlug = dbProd.slug === 'molecule-k' ? 'molecule-r' : (dbProd.slug || '')
       subtotal += price * quantity
       itemsJsonList.push({
         product_id: dbProd.id,
+        slug: canonicalSlug,
         name: dbProd.name || 'Extrait de Parfum',
+        category: dbProd.category || 'Extrait de Parfum',
         price,
         quantity,
         volume_ml: Number(dbProd.volume_ml) || 50,
@@ -125,9 +128,12 @@ export async function POST(req: Request) {
     const extractedState = addrParts.length > 0 ? addrParts[addrParts.length - 1] : ''
     const addrLower = cleanAddress.toLowerCase()
 
+    const deliveryChargesEnabled = settings.enable_delivery_charges !== false
+    const locationRatesEnabled = settings.enable_location_delivery_rates !== false
+
     let matchedLocationFee: number | null = null
     let defaultZoneFee: number | null = null
-    if (Array.isArray(settings.location_delivery_rates)) {
+    if (deliveryChargesEnabled && locationRatesEnabled && Array.isArray(settings.location_delivery_rates)) {
       for (const loc of settings.location_delivery_rates) {
         if (!loc?.states) continue
         const stateList = String(loc.states)
@@ -148,18 +154,20 @@ export async function POST(req: Request) {
       }
     }
 
-    const baseStandardFee =
-      matchedLocationFee !== null
-        ? matchedLocationFee
-        : defaultZoneFee !== null
-        ? defaultZoneFee
-        : typeof settings.default_delivery_fee === 'number'
-        ? settings.default_delivery_fee
-        : 100
+    const baseStandardFee = !deliveryChargesEnabled
+      ? 0
+      : matchedLocationFee !== null
+      ? matchedLocationFee
+      : defaultZoneFee !== null
+      ? defaultZoneFee
+      : typeof settings.default_delivery_fee === 'number'
+      ? settings.default_delivery_fee
+      : 100
 
     const freeThreshold =
       typeof settings.free_shipping_threshold === 'number' ? settings.free_shipping_threshold : 1500
-    const isFreeShipping = settings.enable_free_shipping !== false && subtotal >= freeThreshold
+    const isFreeShipping =
+      !deliveryChargesEnabled || (settings.enable_free_shipping !== false && subtotal >= freeThreshold)
     const standardShippingCost = isFreeShipping ? 0 : baseStandardFee
 
     const deliveryMethodsEnabled = settings.enable_delivery_methods !== false

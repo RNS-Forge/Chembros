@@ -308,13 +308,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
 
   // Delivery fee fixed/managed by admin per product
-  const defaultFee = typeof settings?.default_delivery_fee === 'number' ? settings.default_delivery_fee : 100
+  const deliveryChargesEnabled = settings?.enable_delivery_charges !== false
+  const defaultFee = !deliveryChargesEnabled
+    ? 0
+    : typeof settings?.default_delivery_fee === 'number'
+      ? settings.default_delivery_fee
+      : 100
   const freeThreshold = typeof settings?.free_shipping_threshold === 'number' ? settings.free_shipping_threshold : 1500
   const freeEnabled = settings?.enable_free_shipping !== false
 
-  const hasCustomDeliveryFees = items.some((it) => typeof it.product.delivery_fee === 'number' && it.product.delivery_fee > 0)
+  const hasCustomDeliveryFees =
+    deliveryChargesEnabled && items.some((it) => typeof it.product.delivery_fee === 'number' && it.product.delivery_fee > 0)
 
-  const shippingFee = items.length === 0
+  const shippingFee = !deliveryChargesEnabled || items.length === 0
     ? 0
     : hasCustomDeliveryFees
       ? items.reduce((sum, it) => {

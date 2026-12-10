@@ -1654,7 +1654,39 @@ export async function getOrderByNumberApi(orderNumber: string): Promise<Order> {
       .maybeSingle()
 
     if (!error && data) {
-      return formatOrder(data)
+      const formatted = formatOrder(data)
+      if (Array.isArray(formatted.items) && formatted.items.some((it: any) => !it?.slug && (it?.product_id || it?.id))) {
+        try {
+          const missingIds = Array.from(
+            new Set(
+              formatted.items
+                .filter((it: any) => !it?.slug && (it?.product_id || it?.id))
+                .map((it: any) => Number(it.product_id || it.id))
+                .filter((id: number) => !Number.isNaN(id) && id > 0)
+            )
+          )
+          if (missingIds.length > 0) {
+            const { data: prods } = await supabase
+              .from('products')
+              .select('id, slug, category')
+              .in('id', missingIds)
+            if (Array.isArray(prods)) {
+              const prodMap = new Map(prods.map((p: any) => [Number(p.id), p]))
+              formatted.items = formatted.items.map((it: any) => {
+                const p = prodMap.get(Number(it.product_id || it.id))
+                if (!p) return it
+                const canonicalSlug = p.slug === 'molecule-k' ? 'molecule-r' : (p.slug || '')
+                return {
+                  ...it,
+                  slug: it.slug || canonicalSlug,
+                  category: it.category || p.category,
+                }
+              })
+            }
+          }
+        } catch {}
+      }
+      return formatted
     }
   } catch (err) {
     console.warn('Supabase getOrderByNumber fallback:', err)
