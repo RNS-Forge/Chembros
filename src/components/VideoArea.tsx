@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Star } from 'lucide-react'
 import YouTubeAmbientPlayer, { extractYouTubeId } from './YouTubeAmbientPlayer'
 
-export const HOME_VIDEO_SRC = 'https://exqcjtlmocyxeyamelvf.supabase.co/storage/v1/object/public/videos/IMG_4053.MOV'
+export const HOME_VIDEO_SRC = 'https://exqcjtlmocyxeyamelvf.supabase.co/storage/v1/object/public/videos/IMG_4053.mp4'
 export const FRAGRANCES_VIDEO_SRC = 'https://youtu.be/OnDniTVONwo?si=rFEQnDvKpksCw4C5'
 
 const Vid = HOME_VIDEO_SRC
@@ -48,7 +48,7 @@ const TESTIMONIALS: Testimonial[] = [
 
 export default function BrandStoryProtocol({
   videoSrc = Vid,
-  videoPoster = 'https://placehold.co/1578x888',
+  videoPoster,
 }: BrandStoryProtocolProps) {
   const [isMuted, setIsMuted] = useState<boolean>(true)
   const [isMobile, setIsMobile] = useState<boolean>(false)
@@ -72,6 +72,9 @@ export default function BrandStoryProtocol({
       const next = !prev
       if (videoRef.current) {
         videoRef.current.muted = next
+        if (videoRef.current.paused) {
+          videoRef.current.play().catch(() => {})
+        }
       }
       return next
     })
@@ -88,7 +91,7 @@ export default function BrandStoryProtocol({
         {/* ========================================================
             PART 1: CINEMATIC 16:9 VIDEO FRAME
             ======================================================== */}
-        <div className="w-full aspect-video max-h-[760px] relative bg-neutral-900 rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.15)] group border border-black/5">
+        <div className="w-full aspect-video max-h-[760px] relative bg-black rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.15)] group border border-black/5">
           {isYouTube ? (
             <YouTubeAmbientPlayer
               src={activeVideoSrc}
@@ -99,22 +102,28 @@ export default function BrandStoryProtocol({
             <video
               key={activeVideoSrc}
               ref={videoRef}
+              width={1578}
+              height={888}
               className="w-full h-full object-cover select-none pointer-events-none"
               src={activeVideoSrc}
               poster={videoPoster}
+              preload="auto"
               autoPlay
               loop
               muted={isMuted}
               playsInline
+              onCanPlay={() => {
+                videoRef.current?.play().catch(() => {})
+              }}
             />
-          ) : (
+          ) : videoPoster ? (
             <img
               className="w-full h-full object-cover select-none pointer-events-none group-hover:scale-105 transition-transform duration-700"
               src={videoPoster}
               alt="Chembros Craftsmanship"
               draggable={false}
             />
-          )}
+          ) : null}
 
           {/* Sound Control Pill */}
           {hasVideo && (

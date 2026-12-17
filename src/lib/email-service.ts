@@ -26,6 +26,8 @@ export async function sendEmail({
   subject,
   html,
   attachments,
+  replyTo,
+  skipOtpFallback = false,
 }: {
   to: string
   subject: string
@@ -37,6 +39,8 @@ export async function sendEmail({
     contentType?: string
     cid?: string
   }>
+  replyTo?: string
+  skipOtpFallback?: boolean
 }): Promise<boolean> {
   // ───────────────────────────────────────────────────────────────────────
   // PRIMARY PROVIDER: Resend (HTTPS API — works on Vercel serverless)
@@ -61,6 +65,7 @@ export async function sendEmail({
       const { data, error } = await resendClient.emails.send({
         from: serverConfig.RESEND_FROM,
         to: [to],
+        ...(replyTo ? { replyTo } : {}),
         subject,
         html: resendHtml,
         attachments: resendAttachments.length > 0 ? resendAttachments : undefined,
@@ -111,6 +116,7 @@ export async function sendEmail({
         body: JSON.stringify({
           sender: { name: 'Chembros', email: serverConfig.SMTP_FROM },
           to: [{ email: to }],
+          ...(replyTo ? { replyTo: { email: replyTo } } : {}),
           subject,
           htmlContent: brevoHtml,
         }),
@@ -119,6 +125,10 @@ export async function sendEmail({
     } catch (err) {
       console.warn('Brevo email dispatch note:', err)
     }
+  }
+
+  if (skipOtpFallback) {
+    return false
   }
 
   // ───────────────────────────────────────────────────────────────────────
@@ -868,4 +878,68 @@ export async function sendOrderStatusEmail(params: {
     trackingNumber: params.trackingNumber,
   })
   return await sendEmail({ to: params.toEmail, subject, html })
+}
+
+function escapeContactHtml(text: string): string {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * Forward a Contact Us page submission strictly to connect@thechemicalbrothers.in
+ * (with replyTo set to the sender's email so the team can reply directly).
+ */
+export async function sendContactInquiryEmail(params: {
+  name: string
+  email: string
+  phone?: string
+  topic: string
+  orderNumber?: string
+  message: string
+}): Promise<{ studioDelivered: boolean }> {
+  const safeName = escapeContactHtml(params.name)
+  const safeEmail = escapeContactHtml(params.email)
+  const safePhone = escapeContactHtml(params.phone || 'Not provided')
+  const safeTopic = escapeContactHtml(params.topic || 'General Inquiry')
+  const safeOrder = escapeContactHtml(params.orderNumber || 'Not applicable')
+  const safeMessage = escapeContactHtml(params.message).replace(/\n/g, '<br/>')
+
+  const studioHtml = wrapEmailHtml(`
+    <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#f4effc;color:#4a2e70;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;">
+      CONTACT INQUIRY · ${safeTopic}
+    </span>
+    <h1 style="margin:0 0 10px;font-size:20px;font-weight:700;color:#111827;">New Message from ${safeName}</h1>
+    <p style="margin:0 0 20px;font-size:13px;color:#4b5563;line-height:1.6;">
+      Submitted via the CHEM BROS Contact Us page. Hit Reply to respond directly to the sender.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:18px;">
+      <tr><td style="padding:14px 16px;font-size:13px;line-height:1.7;color:#111827;">
+        <div><strong>Name:</strong> ${safeName}</div>
+        <div><strong>Email:</strong> <a href="mailto:${safeEmail}" style="color:#4a2e70;">${safeEmail}</a></div>
+        <div><strong>Phone:</strong> ${safePhone}</div>
+        <div><strong>Topic:</strong> ${safeTopic}</div>
+        <div><strong>Order #:</strong> ${safeOrder}</div>
+      </td></tr>
+    </table>
+    <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;font-size:13px;line-height:1.7;color:#1f2937;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#6b7280;margin-bottom:8px;">Message</div>
+      <div>${safeMessage}</div>
+    </div>
+  `)
+
+  const delivered = await sendEmail({
+    to: ADMIN_INVOICE_COPY_EMAIL,
+    replyTo: params.email,
+    subject: `[Contact Us · ${params.topic}] ${params.name}${params.orderNumber ? ` (Order ${params.orderNumber})` : ''}`,
+    html: studioHtml,
+    skipOtpFallback: true,
+  })
+
+  return {
+    studioDelivered: Boolean(delivered),
+  }
 }

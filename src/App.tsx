@@ -15,18 +15,13 @@ import MyOrdersPage from './views/MyOrdersPage'
 import DashboardPage from './views/DashboardPage'
 import AdminPage from './views/AdminPage'
 import OurStoryPage from './views/OurStoryPage'
+import ContactPage from './views/ContactPage'
 import FaqsPage from './views/FaqsPage'
 import PrivacyPolicy from './views/PrivacyPolicy'
+import TermsConditionsPage from './views/TermsConditionsPage'
 import AuthPage from './views/AuthPage'
 import SmoothScroll from './components/SmoothScroll'
 import PrivacyPolicyPage from './views/PrivacyPolicy'
-
-function ContactRedirect() {
-  useEffect(() => {
-    window.location.href = 'mailto:connect@thechemicalbrothers.in'
-  }, [])
-  return null
-}
 
 export default function App() {
   return (
@@ -53,10 +48,13 @@ export default function App() {
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/our-story" element={<OurStoryPage />} />
-                <Route path="/contact" element={<ContactRedirect />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/contact-us" element={<ContactPage />} />
                 <Route path="/faqs" element={<FaqsPage />} />
                 <Route path="/faq" element={<FaqsPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+                <Route path="/terms-and-conditions" element={<TermsConditionsPage />} />
+                <Route path="/terms" element={<TermsConditionsPage />} />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/login" element={<AuthPage />} />
                 <Route path="/register" element={<AuthPage />} />

@@ -397,6 +397,14 @@ export default function NavBar({
               OUR STORY
             </Link>
 
+            {/* Contact Us Link */}
+            <Link
+              to="/contact"
+              className="text-black hover:text-black/60 transition-colors py-1"
+            >
+              CONTACT US
+            </Link>
+
             {/* Admin portal if applicable */}
             {currentUser?.role === 'admin' && !isAdminPage && (
               <Link

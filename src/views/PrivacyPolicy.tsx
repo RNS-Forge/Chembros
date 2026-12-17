@@ -266,13 +266,13 @@ export default function PrivacyPolicy() {
             </p>
           </div>
 
-          <a
-            href="mailto:connect@thechemicalbrothers.in"
+          <Link
+            to="/contact"
             className="px-7 py-3.5 rounded-full bg-white hover:bg-neutral-100 active:scale-95 text-black text-xs font-mono uppercase tracking-widest font-semibold transition-all shrink-0 shadow-sm flex items-center gap-2"
           >
             <span>Contact Desk</span>
             <ArrowUpRight className="w-4 h-4" />
-          </a>
+          </Link>
         </div>
 
       </main>

@@ -56,12 +56,13 @@ export const Footer = ({
                 >
                   Our Story
                 </Link>
-                <a
-                  href="mailto:connect@thechemicalbrothers.in"
+                <Link
+                  to="/contact"
+                  onClick={onOpenContact}
                   className="text-neutral-700 hover:text-black text-xs sm:text-[13px] font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] transition-colors cursor-pointer text-left"
                 >
                   Contact
-                </a>
+                </Link>
                 <Link
                   to="/fragrances"
                   className="text-neutral-700 hover:text-black text-xs sm:text-[13px] font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] transition-colors"
@@ -151,6 +152,18 @@ export const Footer = ({
                   className="text-neutral-700 hover:text-black text-xs sm:text-[13px] font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] transition-colors cursor-pointer text-left whitespace-nowrap"
                 >
                   Privacy Policy
+                </Link>
+                <Link
+                  to="/terms-and-conditions"
+                  onClick={(e) => {
+                    if (onOpenPolicy) {
+                      e.preventDefault()
+                      onOpenPolicy('terms')
+                    }
+                  }}
+                  className="text-neutral-700 hover:text-black text-xs sm:text-[13px] font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] transition-colors cursor-pointer text-left whitespace-nowrap"
+                >
+                  Terms &amp; Conditions
                 </Link>
               </div>
             </div>

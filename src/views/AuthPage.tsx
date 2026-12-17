@@ -738,7 +738,7 @@ export default function AuthPage() {
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Gowtham A"
+                        placeholder="Your full name"
                         className="w-full pl-10 pr-3.5 py-2.5 bg-neutral-50/80 border border-neutral-200 rounded-xl text-xs text-black placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-black focus:border-black transition-all"
                       />
                     </div>
@@ -940,7 +940,15 @@ export default function AuthPage() {
                 </div>
 
                 <p className="text-[11px] text-neutral-400 leading-normal pt-1">
-                  By continuing, you agree to Chembros' Terms of Service and Privacy Policy. Delivery address is saved to your account for fast checkout.
+                  By continuing, you agree to Chembros&apos;{' '}
+                  <Link to="/terms-and-conditions" className="underline hover:text-black">
+                    Terms &amp; Conditions
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy-policy" className="underline hover:text-black">
+                    Privacy Policy
+                  </Link>
+                  . Delivery address is saved to your account for fast checkout.
                 </p>
 
                 <button
