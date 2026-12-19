@@ -76,3 +76,28 @@ export function getArchiveOptionPillLabel(product: Partial<Product>, isBase: boo
 
   return stripped || name || 'Special Edition'
 }
+
+/**
+ * Identifies standalone pouch / fragrance-wallet accessories (without perfume bottles)
+ * so the product page hides bottle-size selectors and shows pouch-specific copy.
+ * Returns false for Discovery Archive base/bundle SKUs since those include perfume vials.
+ */
+export function isPouchProduct(product?: Partial<Product> | null): boolean {
+  if (!product) return false
+  if (isDiscoveryArchiveBase(product) || isDiscoveryArchiveOption(product)) return false
+  const name = (product.name || '').trim()
+  const slug = (product.slug || '').trim().toLowerCase()
+  const conc = (product.concentration || '').trim().toLowerCase()
+
+  return (
+    conc.includes('pouch') ||
+    conc.includes('wallet') ||
+    conc.includes('accessory') ||
+    /\bpouch\b/i.test(name) ||
+    /\bwallet\b/i.test(name) ||
+    /(?:^|-)pouch(?:$|-)/.test(slug) ||
+    /(?:^|-)wallet(?:$|-)/.test(slug) ||
+    /\burai\b/i.test(name) ||
+    /(?:^|-)urai(?:$|-)/.test(slug)
+  )
+}

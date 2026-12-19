@@ -21,6 +21,7 @@ import {
   isDiscoveryArchiveBase,
   isDiscoveryArchiveOption,
   isHiddenArchiveOption,
+  isPouchProduct,
 } from '../lib/product-options'
 
 // Assets - Imported with defensive fallback handling
@@ -548,6 +549,7 @@ export default function ProductDetail() {
   const lookupSlug = (displayProduct.slug || '').toLowerCase()
   const lookupName = (displayProduct.name || '').toLowerCase()
   const isOptionSelected = isDiscoveryArchiveOption(displayProduct)
+  const isPouchOnly = isPouchProduct(displayProduct)
   const isArchive =
     Boolean(displayProduct.is_archive) ||
     isOptionSelected ||
@@ -759,7 +761,7 @@ export default function ProductDetail() {
               {/* Product Header */}
               <div>
                 <span className="text-[10px] sm:text-xs font-mono tracking-[0.2em] uppercase text-black/50 block mb-1 sm:mb-1.5">
-                  EXTRAIT DE PARFUM
+                  {isPouchOnly ? 'FRAGRANCE ACCESSORY' : 'EXTRAIT DE PARFUM'}
                 </span>
 
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold font-['Montserrat',sans-serif] tracking-tight text-black leading-[1.08] uppercase">
@@ -801,46 +803,48 @@ export default function ProductDetail() {
                 </span>
               </div>
 
-              {/* Option / Bottle Size Selector */}
-              <div>
-                <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-neutral-500 block mb-2">
-                  {archiveOptions.length > 1 ? 'Choose Your Option' : 'Select Bottle Size'}
-                </span>
-                {archiveOptions.length > 1 ? (
-                  <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Choose Your Option">
-                    {archiveOptions.map((opt) => {
-                      const isSelected = String(opt.id) === String(displayProduct.id)
-                      const isBase = !isDiscoveryArchiveOption(opt)
-                      const pillLabel = getArchiveOptionPillLabel(opt, isBase)
-                      const outOfStock = Number(opt.stock ?? 0) <= 0
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => handleSelectOption(opt)}
-                          aria-pressed={isSelected}
-                          className={`px-4 py-2.5 rounded-full text-xs font-mono tracking-wider uppercase transition-all cursor-pointer border flex items-center gap-2 ${
-                            isSelected
-                              ? 'bg-black text-white border-black shadow-xs font-semibold'
-                              : 'bg-white text-black border-black/15 hover:border-black font-medium'
-                          }`}
-                        >
-                          <span>{pillLabel}</span>
-                          {outOfStock && (
-                            <span className="text-[9px] opacity-70">(Sold Out)</span>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <div className="px-4 py-2 rounded-full text-xs font-mono tracking-wider uppercase bg-black text-white shadow-xs font-semibold cursor-default">
-                      {isArchive ? '4 × 3ml Extrait Archive' : '50ml Signature'}
+              {/* Option / Bottle Size Selector (hidden for standalone pouch/accessory products) */}
+              {(archiveOptions.length > 1 || !isPouchOnly) && (
+                <div>
+                  <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-neutral-500 block mb-2">
+                    {archiveOptions.length > 1 ? 'Choose Your Option' : 'Select Bottle Size'}
+                  </span>
+                  {archiveOptions.length > 1 ? (
+                    <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Choose Your Option">
+                      {archiveOptions.map((opt) => {
+                        const isSelected = String(opt.id) === String(displayProduct.id)
+                        const isBase = !isDiscoveryArchiveOption(opt)
+                        const pillLabel = getArchiveOptionPillLabel(opt, isBase)
+                        const outOfStock = Number(opt.stock ?? 0) <= 0
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => handleSelectOption(opt)}
+                            aria-pressed={isSelected}
+                            className={`px-4 py-2.5 rounded-full text-xs font-mono tracking-wider uppercase transition-all cursor-pointer border flex items-center gap-2 ${
+                              isSelected
+                                ? 'bg-black text-white border-black shadow-xs font-semibold'
+                                : 'bg-white text-black border-black/15 hover:border-black font-medium'
+                            }`}
+                          >
+                            <span>{pillLabel}</span>
+                            {outOfStock && (
+                              <span className="text-[9px] opacity-70">(Sold Out)</span>
+                            )}
+                          </button>
+                        )
+                      })}
                     </div>
-                  </div>
-                )}
-              </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <div className="px-4 py-2 rounded-full text-xs font-mono tracking-wider uppercase bg-black text-white shadow-xs font-semibold cursor-default">
+                        {isArchive ? '4 × 3ml Extrait Archive' : '50ml Signature'}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-1 sm:pt-2">
@@ -873,7 +877,7 @@ export default function ProductDetail() {
                   <Truck className="w-3.5 h-3.5" /> Free Dispatch Across India
                 </span>
                 <span className="flex items-center gap-1.5">
-                Long-lasting Wear Time
+                  {isPouchOnly ? 'Elegant Pouch' : 'Long-lasting Wear Time'}
                 </span>
               </div>
             </div>
