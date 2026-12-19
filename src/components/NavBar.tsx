@@ -140,6 +140,7 @@ export default function NavBar({
 
   const navLinks = [
     { label: 'Fragrances', path: '/fragrances' },
+    { label: 'Urai', path: '/fragrances/discovery-archive-urai' },
     { label: 'Our Story', path: '/our-story' },
     ...(currentUser?.role === 'admin' && !isAdminPage ? [{ label: 'Admin', path: '/admin' }] : []),
   ]
@@ -320,6 +321,14 @@ export default function NavBar({
               className="text-black hover:text-black/60 transition-colors py-1"
             >
               ALL FRAGRANCES
+            </Link>
+
+            {/* Urai Product Link */}
+            <Link
+              to="/fragrances/discovery-archive-urai"
+              className="text-black hover:text-black/60 transition-colors py-1"
+            >
+              URAI
             </Link>
 
             {/* Nested Sub-links */}

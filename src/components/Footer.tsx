@@ -114,6 +114,12 @@ export const Footer = ({
                 >
                   Molecule R
                 </Link>
+                <Link
+                  to="/fragrances/discovery-archive-urai"
+                  className="text-neutral-700 hover:text-black text-xs sm:text-[13px] font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] transition-colors"
+                >
+                  Urai
+                </Link>
               </div>
             </div>
 
