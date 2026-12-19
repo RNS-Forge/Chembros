@@ -15,6 +15,7 @@ import discoveryRaw from '../assets/bg/archiveimg.webp'
 import { CleanProductImage } from '../lib/image-cleaner'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
 import { trackViewItemList } from '../lib/analytics'
+import { isDiscoveryArchiveBase, isDiscoveryArchiveOption, isHiddenArchiveOption } from '../lib/product-options'
 
 const getFragranceBottleFallback = (prod: Product): string => {
   const s = (prod.slug || '').toLowerCase()
@@ -35,12 +36,14 @@ export default function Fragrances() {
   const [loading, setLoading] = useState(initialProducts.length === 0)
   const trackedListRef = useRef(false)
 
+  const catalogProducts = products.filter((item) => !isHiddenArchiveOption(item))
+
   useEffect(() => {
-    if (!trackedListRef.current && products.length > 0) {
+    if (!trackedListRef.current && catalogProducts.length > 0) {
       trackedListRef.current = true
-      trackViewItemList(products)
+      trackViewItemList(catalogProducts)
     }
-  }, [products])
+  }, [catalogProducts.length])
 
   useEffect(() => {
     let isMounted = true
@@ -74,10 +77,10 @@ export default function Fragrances() {
     }
   }, [])
 
-  const displayedProducts = products
+  const displayedProducts = catalogProducts
     .filter((item) => {
-      if (filter === 'bottles') return !item.is_archive
-      if (filter === 'sets') return Boolean(item.is_archive)
+      if (filter === 'bottles') return !isDiscoveryArchiveBase(item) && !isDiscoveryArchiveOption(item)
+      if (filter === 'sets') return isDiscoveryArchiveBase(item) || isDiscoveryArchiveOption(item)
       return true
     })
     .sort((a, b) => {
@@ -111,10 +114,10 @@ export default function Fragrances() {
             {(['all', 'bottles', 'sets'] as const).map((tab) => {
               const count =
                 tab === 'all'
-                  ? products.length
+                  ? catalogProducts.length
                   : tab === 'bottles'
-                  ? products.filter((p) => !p.is_archive).length
-                  : products.filter((p) => p.is_archive).length
+                  ? catalogProducts.filter((p) => !isDiscoveryArchiveBase(p) && !isDiscoveryArchiveOption(p)).length
+                  : catalogProducts.filter((p) => isDiscoveryArchiveBase(p) || isDiscoveryArchiveOption(p)).length
 
               const label =
                 tab === 'all'

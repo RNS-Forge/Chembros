@@ -133,9 +133,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const profile = await getMeApi()
           setUserAndStore(profile)
-        } catch {
-          // If token completely invalid or expired, clear
-          if (!user) {
+        } catch (err: any) {
+          // If server rejects the token (401/403/404), always clear stale localStorage session
+          // so admin pages don't keep firing unauthorized /api/admin/* calls.
+          const isAuthFailure =
+            err?.status === 401 || err?.status === 403 || err?.status === 404
+          if (isAuthFailure || !user) {
             safeStorage.removeItem('chembros_token')
             safeStorage.removeItem('chembros_user')
             setToken(null)

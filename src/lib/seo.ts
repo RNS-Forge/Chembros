@@ -89,13 +89,14 @@ export async function fetchSitemapProducts(): Promise<Array<{ slug: string; last
   try {
     const { data } = await supabaseAdmin
       .from('products')
-      .select('id, slug, name, updated_at, created_at')
+      .select('id, slug, name, category, updated_at, created_at')
       .order('id', { ascending: true })
 
     if (Array.isArray(data)) {
       for (const row of data) {
         const slug = row.slug || toSlug(row.name) || String(row.id)
-        if (!slug || slug === 'test') continue
+        const cat = String((row as any).category || '').toLowerCase()
+        if (!slug || slug === 'test' || cat === 'edition option' || cat === 'bundle option') continue
         const mod = row.updated_at || row.created_at
         map.set(slug, mod ? new Date(mod) : fallbackDate)
       }

@@ -68,6 +68,13 @@ async function handleUpdate(
     }
 
     if (body.name !== undefined) updatePayload.name = String(body.name).trim()
+    if (body.slug !== undefined && String(body.slug).trim()) {
+      updatePayload.slug = String(body.slug)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+    }
     if (body.subtitle !== undefined) updatePayload.subtitle = String(body.subtitle)
     if (body.price !== undefined) updatePayload.price = Number(body.price) || 0
     if (body.original_price !== undefined) updatePayload.original_price = Number(body.original_price) || 0
@@ -77,6 +84,7 @@ async function handleUpdate(
     if (body.fragrance_family !== undefined) updatePayload.fragrance_family = String(body.fragrance_family)
     if (body.concentration !== undefined) updatePayload.concentration = String(body.concentration)
     if (body.volume_ml !== undefined) updatePayload.volume_ml = Number(body.volume_ml) || 50
+    if (body.is_archive !== undefined) updatePayload.is_archive = Boolean(body.is_archive)
     if (body.top_notes !== undefined) updatePayload.top_notes = String(body.top_notes)
     if (body.heart_notes !== undefined) updatePayload.heart_notes = String(body.heart_notes)
     if (body.base_notes !== undefined) updatePayload.base_notes = String(body.base_notes)

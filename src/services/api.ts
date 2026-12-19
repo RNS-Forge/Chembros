@@ -61,7 +61,9 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
       const message = errorData.detail || errorData.message || `Request failed with status ${response.status}`
-      throw new Error(message)
+      const err = new Error(message) as Error & { status?: number }
+      err.status = response.status
+      throw err
     }
 
     return await response.json()
@@ -807,7 +809,23 @@ export async function adminLoginApi(email: string, password: string): Promise<{ 
 
 export async function getMeApi(): Promise<User> {
   const token = safeStorage.getItem('chembros_token')
-  if (!token) throw new Error('Not authenticated')
+  if (!token) {
+    const err = new Error('Not authenticated') as Error & { status?: number }
+    err.status = 401
+    throw err
+  }
+
+  // Always validate the JWT with the server first so expired/invalid tokens fail loudly (401)
+  // instead of returning a stale cached admin profile from an unverified decodeJwt() lookup.
+  try {
+    const backendUser = await request<User>('/api/auth/me')
+    return await enrichUserAddress(backendUser)
+  } catch (backendErr: any) {
+    if (backendErr?.status === 401 || backendErr?.status === 403 || backendErr?.status === 404) {
+      throw backendErr
+    }
+    console.warn('Backend /api/auth/me unavailable, trying Supabase fallback:', backendErr)
+  }
 
   const payload = decodeJwt(token)
   const savedUserJson = safeStorage.getItem('chembros_user')
@@ -822,39 +840,33 @@ export async function getMeApi(): Promise<User> {
     } catch {}
   }
 
-  // Fast direct load from Supabase database
   if (userId || userEmail) {
-    try {
-      let query = supabase.from('users').select('*')
-      if (userId) {
-        query = query.eq('id', userId)
-      } else if (userEmail) {
-        query = query.ilike('email', userEmail)
-      }
+    let query = supabase.from('users').select('*')
+    if (userId) {
+      query = query.eq('id', userId)
+    } else if (userEmail) {
+      query = query.ilike('email', userEmail)
+    }
 
-      const { data: userRow, error } = await query.maybeSingle()
-      if (!error && userRow) {
-        const userObj: User = {
-          id: userRow.id,
-          email: userRow.email,
-          name: userRow.name,
-          role: userRow.role,
-          phone: userRow.phone,
-          shipping_address: userRow.shipping_address,
-          city: userRow.city,
-          state: userRow.state,
-          pincode: userRow.pincode,
-          avatar_url: userRow.avatar_url,
-        }
-        return await enrichUserAddress(userObj)
+    const { data: userRow, error } = await query.maybeSingle()
+    if (!error && userRow) {
+      const userObj: User = {
+        id: userRow.id,
+        email: userRow.email,
+        name: userRow.name,
+        role: userRow.role,
+        phone: userRow.phone,
+        shipping_address: userRow.shipping_address,
+        city: userRow.city,
+        state: userRow.state,
+        pincode: userRow.pincode,
+        avatar_url: userRow.avatar_url,
       }
-    } catch (err) {
-      console.warn('Supabase getMe fallback to backend:', err)
+      return await enrichUserAddress(userObj)
     }
   }
 
-  const backendUser = await request<User>('/api/auth/me')
-  return await enrichUserAddress(backendUser)
+  throw new Error('Unable to verify session')
 }
 
 // ----------------- Products Endpoints (Direct Supabase) -----------------
@@ -1181,6 +1193,20 @@ export async function getTrendingProductsApi(limit: number = 8): Promise<Product
 
 export async function getProductDetailApi(productId: number | string): Promise<Product> {
   const idOrSlug = String(productId).trim()
+
+  // Fast path: return fresh cached product immediately instead of downloading large base64 images again
+  const cachedList = initProductsCache()
+  const isFresh = _lastProductsFetchTime && Date.now() - _lastProductsFetchTime <= CACHE_TTL_MS
+  if (isFresh && cachedList && cachedList.length > 0) {
+    const cachedMatch = cachedList.find(
+      (p) =>
+        String(p.id) === idOrSlug ||
+        (p.slug || '').toLowerCase() === idOrSlug.toLowerCase()
+    )
+    if (cachedMatch && cachedMatch.description) {
+      return cachedMatch
+    }
+  }
 
   // 1. Try direct Supabase query first for fresh, complete database record (including description)
   try {

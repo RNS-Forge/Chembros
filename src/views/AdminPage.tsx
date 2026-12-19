@@ -31,6 +31,11 @@ import { useAuth } from '../context/AuthContext'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
 import { removeBlackBackgroundFromCanvas, CleanProductImage } from '../lib/image-cleaner'
 import {
+  EDITION_OPTION_CATEGORY,
+  LINKED_STANDALONE_CATEGORY,
+  getProductPlacementMode,
+} from '../lib/product-options'
+import {
   ShieldCheck,
   GripVertical,
   Truck,
@@ -187,6 +192,7 @@ export default function AdminPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [productForm, setProductForm] = useState({
     name: '',
+    slug: '',
     subtitle: '',
     price: 4500,
     original_price: 5000,
@@ -201,6 +207,7 @@ export default function AdminPage() {
     base_notes: '',
     description: '',
     image_base64: '',
+    is_archive: false,
     is_trending: false,
     is_featured: false,
     sort_order: 0,
@@ -692,15 +699,11 @@ export default function AdminPage() {
           // 1. Check & strip accidental solid black background boxes while preserving dark wooden caps
           removeBlackBackgroundFromCanvas(ctx, width, height)
 
-          // 2. Strict format resolution preserving 100% alpha transparency
-          // Always output to PNG or WebP with alpha channel, never baking a black background
-          const lowerName = file.name.toLowerCase()
-          const isWebp = file.type === 'image/webp' || lowerName.endsWith('.webp')
-
-          let outputType = isWebp ? 'image/webp' : 'image/png'
-          let quality = 0.92
-
-          const compressed = canvas.toDataURL(outputType, quality)
+          // 2. Output to WebP (preserves 100% alpha transparency at ~80-90% smaller size than PNG)
+          let compressed = canvas.toDataURL('image/webp', 0.85)
+          if (!compressed.startsWith('data:image/webp')) {
+            compressed = canvas.toDataURL('image/png')
+          }
           resolve(compressed)
         }
         img.src = e.target?.result as string
@@ -958,6 +961,7 @@ export default function AdminPage() {
     setEditingProduct(null)
     setProductForm({
       name: '',
+      slug: '',
       subtitle: '',
       price: 4500,
       original_price: 5000,
@@ -972,6 +976,7 @@ export default function AdminPage() {
       base_notes: '',
       description: '',
       image_base64: '',
+      is_archive: false,
       is_trending: false,
       is_featured: false,
       sort_order: products.length + 1,
@@ -984,6 +989,7 @@ export default function AdminPage() {
     setEditingProduct(product)
     setProductForm({
       name: product.name,
+      slug: product.slug || '',
       subtitle: product.subtitle || '',
       price: product.price,
       original_price: product.original_price || product.price,
@@ -998,6 +1004,7 @@ export default function AdminPage() {
       base_notes: product.base_notes || '',
       description: product.description || '',
       image_base64: product.image_base64 || '',
+      is_archive: Boolean(product.is_archive),
       is_trending: Boolean(product.is_trending),
       is_featured: Boolean(product.is_featured),
       sort_order: product.sort_order ?? 0,
@@ -1799,7 +1806,19 @@ export default function AdminPage() {
                             </td>
 
                             <td className="py-3 px-4">
-                              <p className="font-['Cinzel',serif] font-bold text-xs text-black">{p.name}</p>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="font-['Cinzel',serif] font-bold text-xs text-black">{p.name}</p>
+                                {getProductPlacementMode(p) === 'linked' && (
+                                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-mono uppercase tracking-wider font-semibold">
+                                    Linked Option
+                                  </span>
+                                )}
+                                {getProductPlacementMode(p) === 'both' && (
+                                  <span className="px-2 py-0.5 rounded-full bg-[#f4effc] text-[#4a2e70] border border-[#dcd0ee] text-[9px] font-mono uppercase tracking-wider font-semibold">
+                                    Linked + Standalone
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-[10px] text-neutral-500 uppercase">
                                 {p.subtitle || `${p.concentration} // ${p.volume_ml}ml`}
                               </p>
@@ -4560,6 +4579,109 @@ export default function AdminPage() {
               </div>
 
               <form onSubmit={handleSaveProduct} className="mt-6 space-y-4 text-xs">
+                {/* Catalog Placement / Linked Option Selector */}
+                <div className="p-4 rounded-2xl bg-[#faf8fd] border border-[#dcd0ee] space-y-2.5">
+                  <div className="flex flex-col gap-2.5">
+                    <div>
+                      <span className="block font-bold text-[#4a2e70] uppercase tracking-wider text-[11px]">
+                        Catalog Placement &amp; Option Linking
+                      </span>
+                      <p className="text-[10px] text-neutral-600 mt-0.5">
+                        Choose whether this is a standalone product card, a linked option inside The Discovery Archive, or both.
+                      </p>
+                    </div>
+                    {(() => {
+                      const placementMode = getProductPlacementMode(productForm)
+                      return (
+                        <>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProductForm((prev) => {
+                                  const isBaseSlug =
+                                    prev.slug === 'the-discovery-archive' || prev.slug === 'discovery-archive'
+                                  return {
+                                    ...prev,
+                                    category:
+                                      prev.category === EDITION_OPTION_CATEGORY ||
+                                      prev.category === LINKED_STANDALONE_CATEGORY
+                                        ? 'Extrait de Parfum'
+                                        : prev.category,
+                                    is_archive: isBaseSlug ? prev.is_archive : false,
+                                    slug: prev.slug === 'discovery-archive-urai' ? '' : prev.slug,
+                                  }
+                                })
+                              }
+                              className={`px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider cursor-pointer border transition-colors ${
+                                placementMode === 'standalone'
+                                  ? 'bg-black text-white border-black'
+                                  : 'bg-white text-neutral-600 border-neutral-300 hover:border-black'
+                              }`}
+                            >
+                              Standalone Card
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProductForm((prev) => ({
+                                  ...prev,
+                                  category: EDITION_OPTION_CATEGORY,
+                                  is_archive: true,
+                                  name: prev.name || 'The Discovery Archive + Urai',
+                                  slug: prev.slug || 'discovery-archive-urai',
+                                  price: prev.name ? prev.price : 1499,
+                                  original_price: prev.name ? prev.original_price : 1799,
+                                  volume_ml: prev.name ? prev.volume_ml : 12,
+                                }))
+                              }
+                              className={`px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider cursor-pointer border transition-colors ${
+                                placementMode === 'linked'
+                                  ? 'bg-amber-600 text-white border-amber-600'
+                                  : 'bg-white text-amber-800 border-amber-300 hover:border-amber-600'
+                              }`}
+                            >
+                              Linked Card
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProductForm((prev) => ({
+                                  ...prev,
+                                  category: LINKED_STANDALONE_CATEGORY,
+                                  is_archive: true,
+                                  name: prev.name || 'The Discovery Archive + Urai',
+                                  slug: prev.slug || 'discovery-archive-urai',
+                                  price: prev.name ? prev.price : 1499,
+                                  original_price: prev.name ? prev.original_price : 1799,
+                                  volume_ml: prev.name ? prev.volume_ml : 12,
+                                }))
+                              }
+                              className={`px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider cursor-pointer border transition-colors ${
+                                placementMode === 'both'
+                                  ? 'bg-[#4a2e70] text-white border-[#4a2e70]'
+                                  : 'bg-white text-[#4a2e70] border-[#dcd0ee] hover:border-[#4a2e70]'
+                              }`}
+                            >
+                              Linked + Standalone
+                            </button>
+                          </div>
+                          {placementMode === 'linked' && (
+                            <p className="text-[10px] text-amber-900 bg-amber-50/80 rounded-xl px-3 py-2 border border-amber-200">
+                              Linked inside <strong>The Discovery Archive</strong> under &ldquo;Choose Your Option&rdquo;. Hidden from the main shop grid and sitemap.
+                            </p>
+                          )}
+                          {placementMode === 'both' && (
+                            <p className="text-[10px] text-[#4a2e70] bg-white/80 rounded-xl px-3 py-2 border border-[#dcd0ee]">
+                              Shown as its own standalone card in <strong>All Formulations</strong> (Archive Sets) <strong>AND</strong> linked as an option pill inside <strong>The Discovery Archive</strong>.
+                            </p>
+                          )}
+                        </>
+                      )
+                    })()}
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-2">
                     Product Image *

@@ -16,6 +16,12 @@ import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
 import { CleanProductImage } from '../lib/image-cleaner'
 import { trackViewItem } from '../lib/analytics'
+import {
+  getArchiveOptionPillLabel,
+  isDiscoveryArchiveBase,
+  isDiscoveryArchiveOption,
+  isHiddenArchiveOption,
+} from '../lib/product-options'
 
 // Assets - Imported with defensive fallback handling
 import bottleImg from '../assets/bottle.png'
@@ -48,6 +54,11 @@ import R4 from '../assets/product/R/R4.png'
 // Discovery Archive Imports (Aliased to avoid collision with Molecule T)
 import Tetra1 from '../assets/product/tetra/t1.png'
 import Tetra2 from '../assets/product/tetra/t2.png'
+
+// Discovery Archive + Urai Pouch Imports (3 Images)
+import Urai1 from '../assets/product/urai/1.webp'
+import Urai2 from '../assets/product/urai/2.webp'
+import Urai3 from '../assets/product/urai/3.png'
 
 const resolveAssetSrc = (asset: any, fallback: string = ''): string => {
   if (!asset) return fallback
@@ -89,6 +100,10 @@ const r4Src = resolveAssetSrc(R4, defaultBottle)
 const tetra1Src = resolveAssetSrc(Tetra1, defaultBottle)
 const tetra2Src = resolveAssetSrc(Tetra2, defaultBottle)
 
+const urai1Src = resolveAssetSrc(Urai1, defaultBottle)
+const urai2Src = resolveAssetSrc(Urai2, defaultBottle)
+const urai3Src = resolveAssetSrc(Urai3, defaultBottle)
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 5 OFFICIAL PRODUCTS GALLERY MAP
 // ─────────────────────────────────────────────────────────────────────────────
@@ -109,6 +124,11 @@ const PRODUCT_GALLERY_MAP: Record<string, string[]> = {
   // 5. The Discovery Archive
   'the-discovery-archive': [tetra1Src, tetra2Src],
   'discovery-archive': [tetra1Src, tetra2Src],
+
+  // 6. The Discovery Archive + Urai (Pouch Edition)
+  'discovery-archive-urai': [urai1Src, urai2Src, urai3Src],
+  'the-discovery-archive-urai': [urai1Src, urai2Src, urai3Src],
+  'urai': [urai1Src, urai2Src, urai3Src],
 }
 
 // Helper to reliably resolve a thumbnail image for "More From the Collection"
@@ -120,6 +140,7 @@ const getProductThumbnail = (prod: Product): string => {
   if (s.includes('molecule-x') || n.includes('molecule x')) return x1Src
   if (s.includes('molecule-t') || n.includes('molecule t')) return t1Src
   if (s.includes('molecule-r') || n.includes('molecule r') || s.includes('molecule-k') || n.includes('molecule k')) return r1Src
+  if (/\burai\b/i.test(n) || /(?:^|-)urai(?:$|-)/.test(s)) return urai1Src
   if (s.includes('discovery') || n.includes('discovery') || Boolean(prod.is_archive)) return tetra1Src
 
   return prod.image_base64 || defaultBottle
@@ -148,18 +169,56 @@ export default function ProductDetail() {
 
   const normalizedId = id === 'molecule-k' ? 'molecule-r' : id
 
-  const [product, setProduct] = useState<Product | null>(() => {
-    if (!normalizedId) return null
+  const initialArchiveState = (() => {
+    if (!normalizedId) return { base: null as Product | null, options: [] as Product[], selectedId: null as number | string | null }
     const list = getCachedProductsSync()
-    return list?.find((p) => String(p.id) === String(normalizedId) || p.slug === String(normalizedId)) || null
-  })
+    if (!Array.isArray(list) || list.length === 0) {
+      return { base: null, options: [], selectedId: null }
+    }
+    const matched = list.find((p) => String(p.id) === String(normalizedId) || p.slug === String(normalizedId)) || null
+    if (!matched) return { base: null, options: [], selectedId: null }
+
+    const isMatchedOption = isDiscoveryArchiveOption(matched)
+    const isMatchedArchive = isDiscoveryArchiveBase(matched)
+    if (!isMatchedOption && !isMatchedArchive) {
+      return { base: matched, options: [], selectedId: null }
+    }
+
+    const baseArchive = list.find((p) => isDiscoveryArchiveBase(p)) || matched
+    const linkedOpts = list
+      .filter((p) => isDiscoveryArchiveOption(p) && String(p.id) !== String(baseArchive.id))
+      .sort((a, b) => Number(a.id) - Number(b.id))
+    if (linkedOpts.length === 0) {
+      return { base: matched, options: [], selectedId: null }
+    }
+
+    const combined = !isDiscoveryArchiveOption(baseArchive) ? [baseArchive, ...linkedOpts] : linkedOpts
+    const queryOpt =
+      typeof window !== 'undefined'
+        ? (
+            new URLSearchParams(window.location.search).get('option') ||
+            new URLSearchParams(window.location.search).get('variant') ||
+            ''
+          ).toLowerCase()
+        : ''
+    const matchedQuery = queryOpt
+      ? combined.find(
+          (o) =>
+            (o.slug || '').toLowerCase().includes(queryOpt) ||
+            (o.name || '').toLowerCase().includes(queryOpt)
+        )
+      : null
+
+    const preselected = isMatchedOption ? matched : matchedQuery || baseArchive
+    return { base: baseArchive, options: combined, selectedId: preselected.id }
+  })()
+
+  const [product, setProduct] = useState<Product | null>(initialArchiveState.base)
+  const [archiveOptions, setArchiveOptions] = useState<Product[]>(initialArchiveState.options)
+  const [selectedOptionId, setSelectedOptionId] = useState<number | string | null>(initialArchiveState.selectedId)
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
   const [reviews, setReviews] = useState<CustomerReview[]>([])
-  const [loading, setLoading] = useState(() => {
-    if (!normalizedId) return true
-    const list = getCachedProductsSync()
-    return !(list?.some((p) => String(p.id) === String(normalizedId) || p.slug === String(normalizedId)))
-  })
+  const [loading, setLoading] = useState(!initialArchiveState.base)
   const [isAdded, setIsAdded] = useState(false)
 
   // Carousel State
@@ -196,53 +255,136 @@ export default function ProductDetail() {
       })
 
       try {
-        const [detailData, allProducts, reviewsData] = await Promise.all([
-          getProductDetailApi(id),
-          getProductsApi(),
-          getProductReviewsApi(id).catch(() => []),
-        ])
+        // Hydrate product & linked options (e.g. Urai) immediately without waiting for reviews
+        const detailPromise = getProductDetailApi(id)
+        const productsPromise = getProductsApi()
+        const reviewsPromise = getProductReviewsApi(id).catch(() => [])
 
-        if (detailData && (detailData.slug === 'molecule-k' || detailData.name?.toLowerCase().includes('molecule r'))) {
-          detailData.slug = 'molecule-r'
-        }
+        // Apply allProducts immediately as soon as it resolves (0ms when cached)
+        const applyCatalogData = (allProducts: Product[], detailData?: Product | null) => {
+          const activeDetail =
+            detailData ||
+            allProducts.find((p) => String(p.id) === String(id) || (p.slug || '').toLowerCase() === String(id).toLowerCase()) ||
+            null
 
-        setProduct(detailData)
-        if (detailData) {
-          trackViewItem(detailData)
-        }
-        setReviews(Array.isArray(reviewsData) ? reviewsData : [])
-
-        if (Array.isArray(allProducts)) {
-          // Canonical ordering map for the 5 formulas
-          const orderMap: Record<string, number> = {
-            'molecule-j': 0,
-            'molecule-x': 1,
-            'molecule-t': 2,
-            'molecule-r': 3,
-            'the-discovery-archive': 4,
-            'discovery-archive': 4,
+          if (activeDetail && (activeDetail.slug === 'molecule-k' || activeDetail.name?.toLowerCase().includes('molecule r'))) {
+            activeDetail.slug = 'molecule-r'
           }
 
-          // Filter out the active product by both slug and ID
-          const currentSlug = (detailData.slug || '').toLowerCase()
-          const currentId = String(detailData.id)
+          let canonicalProduct = activeDetail
+          if (activeDetail) {
+            const isDetailOption = isDiscoveryArchiveOption(activeDetail)
+            const isDetailArchive = isDiscoveryArchiveBase(activeDetail)
 
-          const others = allProducts.filter((p) => {
-            const pSlug = (p.slug || '').toLowerCase()
-            const pId = String(p.id)
-            return pSlug !== currentSlug && pId !== currentId
-          })
+            if (isDetailOption || isDetailArchive) {
+              const baseArchive = allProducts.find((p) => isDiscoveryArchiveBase(p)) || activeDetail
+              const linkedOpts = allProducts
+                .filter((p) => isDiscoveryArchiveOption(p) && String(p.id) !== String(baseArchive.id))
+                .sort((a, b) => Number(a.id) - Number(b.id))
 
-          // Sort so J, X, T, R, and Discovery appear in expected order
-          others.sort((a, b) => {
-            const slugA = (a.slug || '').toLowerCase()
-            const slugB = (b.slug || '').toLowerCase()
-            const rankA = orderMap[slugA] ?? (a.is_archive ? 4 : 99)
-            const rankB = orderMap[slugB] ?? (b.is_archive ? 4 : 99)
-            return rankA - rankB
-          })
+              if (linkedOpts.length > 0) {
+                const combined = !isDiscoveryArchiveOption(baseArchive)
+                  ? [baseArchive, ...linkedOpts]
+                  : linkedOpts
+                setArchiveOptions(combined)
 
-          setRelatedProducts(others.slice(0, 4))
+                const queryOpt =
+                  typeof window !== 'undefined'
+                    ? (
+                        new URLSearchParams(window.location.search).get('option') ||
+                        new URLSearchParams(window.location.search).get('variant') ||
+                        ''
+                      ).toLowerCase()
+                    : ''
+
+                const matchedFromQuery = queryOpt
+                  ? combined.find(
+                      (o) =>
+                        (o.slug || '').toLowerCase().includes(queryOpt) ||
+                        (o.name || '').toLowerCase().includes(queryOpt)
+                    )
+                  : null
+
+                setSelectedOptionId((prev) => {
+                  if (prev !== null && combined.some((o) => String(o.id) === String(prev))) {
+                    return prev
+                  }
+                  return (isDetailOption ? activeDetail : matchedFromQuery || baseArchive).id
+                })
+                canonicalProduct = baseArchive
+              } else {
+                setArchiveOptions([])
+                setSelectedOptionId(null)
+              }
+            } else {
+              setArchiveOptions([])
+              setSelectedOptionId(null)
+            }
+
+            // Canonical ordering map for the 5 formulas
+            const orderMap: Record<string, number> = {
+              'molecule-j': 0,
+              'molecule-x': 1,
+              'molecule-t': 2,
+              'molecule-r': 3,
+              'the-discovery-archive': 4,
+              'discovery-archive': 4,
+            }
+
+            // Filter out the active product AND linked option SKUs (e.g. Urai)
+            const currentSlug = ((canonicalProduct || activeDetail).slug || '').toLowerCase()
+            const currentId = String((canonicalProduct || activeDetail).id)
+
+            const others = allProducts.filter((p) => {
+              if (isHiddenArchiveOption(p)) return false
+              const pSlug = (p.slug || '').toLowerCase()
+              const pId = String(p.id)
+              return pSlug !== currentSlug && pId !== currentId
+            })
+
+            others.sort((a, b) => {
+              const slugA = (a.slug || '').toLowerCase()
+              const slugB = (b.slug || '').toLowerCase()
+              const rankA = orderMap[slugA] ?? (a.is_archive ? 4 : 99)
+              const rankB = orderMap[slugB] ?? (b.is_archive ? 4 : 99)
+              return rankA - rankB
+            })
+
+            setRelatedProducts(others.slice(0, 4))
+            setProduct(canonicalProduct)
+            setLoading(false)
+          }
+          return { activeDetail, canonicalProduct }
+        }
+
+        const cachedList = getCachedProductsSync()
+        if (cachedList && cachedList.length > 0) {
+          applyCatalogData(cachedList)
+        }
+
+        const [allProducts, detailData] = await Promise.all([productsPromise, detailPromise])
+        const { activeDetail, canonicalProduct } = Array.isArray(allProducts)
+          ? applyCatalogData(allProducts, detailData)
+          : { activeDetail: detailData, canonicalProduct: detailData }
+
+        if (canonicalProduct) {
+          trackViewItem(canonicalProduct)
+        }
+
+        // Load reviews in the background without ever blocking the Urai option pill
+        if (
+          activeDetail &&
+          canonicalProduct &&
+          isDiscoveryArchiveOption(activeDetail) &&
+          String(canonicalProduct.id) !== String(activeDetail.id)
+        ) {
+          const baseReviews = await getProductReviewsApi(canonicalProduct.slug || canonicalProduct.id).catch(() => [])
+          if (Array.isArray(baseReviews)) {
+            setReviews(baseReviews)
+          }
+        } else {
+          const reviewsData = await reviewsPromise
+          setReviews(Array.isArray(reviewsData) ? reviewsData : [])
         }
       } catch (err) {
         console.error('Failed to load product details:', err)
@@ -256,16 +398,56 @@ export default function ProductDetail() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [id])
 
+  // Preload linked option images (e.g. Urai pouch carousel) so switching pills is instantaneous
+  useEffect(() => {
+    if (typeof window === 'undefined' || archiveOptions.length <= 1) return
+    const urls = new Set<string>()
+    for (const opt of archiveOptions) {
+      const slug = (opt.slug || '').toLowerCase()
+      const name = (opt.name || '').toLowerCase()
+      if (isDiscoveryArchiveOption(opt)) {
+        const mapped =
+          PRODUCT_GALLERY_MAP[slug] ||
+          (/(?:^|-)urai(?:$|-)/.test(slug) || /\burai\b/i.test(name)
+            ? PRODUCT_GALLERY_MAP['discovery-archive-urai']
+            : undefined)
+        if (mapped && mapped.length > 0) {
+          for (const src of mapped) urls.add(src)
+          continue
+        }
+      }
+      if (opt.image_base64) {
+        urls.add(opt.image_base64)
+      }
+    }
+    urls.forEach((src) => {
+      const img = new window.Image()
+      img.src = src
+    })
+  }, [archiveOptions])
+
+  const activeProduct: Product | null =
+    (archiveOptions.length > 0 && selectedOptionId !== null
+      ? archiveOptions.find((o) => String(o.id) === String(selectedOptionId))
+      : null) || product
+
+  const handleSelectOption = (optionProduct: Product) => {
+    setSelectedOptionId(optionProduct.id)
+    setActiveImageIndex(0)
+    setIsAdded(false)
+    trackViewItem(optionProduct)
+  }
+
   const handleAddToCart = () => {
-    if (!product) return
-    addToCart(product)
+    if (!activeProduct || Number(activeProduct.stock ?? 0) <= 0) return
+    addToCart(activeProduct)
     setIsAdded(true)
     setTimeout(() => setIsAdded(false), 2500)
   }
 
   const handleBuyNow = () => {
-    if (!product) return
-    addToCart(product, 1, false, false)
+    if (!activeProduct || Number(activeProduct.stock ?? 0) <= 0) return
+    addToCart(activeProduct, 1, false, false)
     navigate('/checkout')
   }
 
@@ -362,15 +544,35 @@ export default function ProductDetail() {
     )
   }
 
-  const lookupSlug = (product.slug || '').toLowerCase()
-  const lookupName = (product.name || '').toLowerCase()
+  const displayProduct = activeProduct || product
+  const lookupSlug = (displayProduct.slug || '').toLowerCase()
+  const lookupName = (displayProduct.name || '').toLowerCase()
+  const isOptionSelected = isDiscoveryArchiveOption(displayProduct)
   const isArchive =
-    Boolean(product.is_archive) ||
+    Boolean(displayProduct.is_archive) ||
+    isOptionSelected ||
     lookupSlug.includes('discovery') ||
     lookupName.includes('discovery')
 
-  // Resolve array of images strictly for the 5 formulas
+  // Resolve gallery images for active option/product
+  // Uses curated static carousel assets for Urai (avoiding duplicate slide with Admin base64 upload)
+  const staticOptionGallery = isOptionSelected
+    ? PRODUCT_GALLERY_MAP[lookupSlug] ||
+      (/(?:^|-)urai(?:$|-)/.test(lookupSlug) || /\burai\b/i.test(lookupName)
+        ? PRODUCT_GALLERY_MAP['discovery-archive-urai']
+        : undefined)
+    : undefined
+
+  const optionGallery = isOptionSelected
+    ? staticOptionGallery && staticOptionGallery.length > 0
+      ? staticOptionGallery
+      : displayProduct.image_base64
+      ? [displayProduct.image_base64]
+      : []
+    : []
+
   const galleryImages: string[] =
+    (optionGallery.length > 0 ? optionGallery : null) ||
     (lookupSlug.includes('molecule-j') || lookupName.includes('molecule j')
       ? PRODUCT_GALLERY_MAP['molecule-j']
       : null) ||
@@ -384,7 +586,8 @@ export default function ProductDetail() {
       ? PRODUCT_GALLERY_MAP['molecule-r']
       : null) ||
     (isArchive ? PRODUCT_GALLERY_MAP['the-discovery-archive'] : null) ||
-    PRODUCT_GALLERY_MAP[lookupSlug] || [defaultBottle]
+    PRODUCT_GALLERY_MAP[lookupSlug] ||
+    (displayProduct.image_base64 ? [displayProduct.image_base64] : [defaultBottle])
 
   const nextImage = () => {
     setActiveImageIndex((prev) => (prev + 1) % galleryImages.length)
@@ -445,7 +648,7 @@ export default function ProductDetail() {
                     <div key={idx} className="w-full h-full shrink-0 relative bg-white flex items-center justify-center">
                       <img
                         src={src}
-                        alt={`${product.name} View ${idx + 1}`}
+                        alt={`${displayProduct.name} View ${idx + 1}`}
                         className="w-full h-full object-cover object-center select-none pointer-events-none"
                         draggable={false}
                       />
@@ -456,7 +659,7 @@ export default function ProductDetail() {
                 {/* Top Concentration Tag */}
                 <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 pointer-events-none z-10">
                   <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/95 backdrop-blur-md text-black text-[9px] sm:text-[11px] font-mono uppercase tracking-wider sm:tracking-widest border border-black/10 shadow-xs">
-                    {product.concentration || (isArchive ? '25% Organic Concentration' : '25% Natural Oil Concentration')}
+                    {displayProduct.concentration || (isArchive ? '25% Organic Concentration' : '25% Natural Oil Concentration')}
                   </span>
                 </div>
 
@@ -560,18 +763,18 @@ export default function ProductDetail() {
                 </span>
 
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold font-['Montserrat',sans-serif] tracking-tight text-black leading-[1.08] uppercase">
-                  {product.name}
+                  {displayProduct.name}
                 </h1>
 
-                {product.subtitle && (
+                {displayProduct.subtitle && (
                   <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] text-neutral-600 leading-relaxed max-w-lg">
-                    {product.subtitle}
+                    {displayProduct.subtitle}
                   </p>
                 )}
 
-                {product.description && product.description !== product.subtitle && (
+                {displayProduct.description && displayProduct.description !== displayProduct.subtitle && (
                   <p className="mt-2 text-xs sm:text-[13px] text-neutral-600 leading-relaxed max-w-lg">
-                    {product.description}
+                    {displayProduct.description}
                   </p>
                 )}
               </div>
@@ -584,11 +787,11 @@ export default function ProductDetail() {
                   </span>
                   <div className="flex items-baseline gap-2 sm:gap-2.5">
                     <span className="text-xl sm:text-2xl font-semibold font-['Montserrat',sans-serif] text-black tracking-tight">
-                      ₹{product.price.toLocaleString('en-IN')}
+                      ₹{displayProduct.price.toLocaleString('en-IN')}
                     </span>
-                    {product.original_price && product.original_price > product.price && (
+                    {displayProduct.original_price && displayProduct.original_price > displayProduct.price && (
                       <span className="text-xs sm:text-sm font-normal font-['Montserrat',sans-serif] text-black/40 line-through">
-                        ₹{product.original_price.toLocaleString('en-IN')}
+                        ₹{displayProduct.original_price.toLocaleString('en-IN')}
                       </span>
                     )}
                   </div>
@@ -598,34 +801,69 @@ export default function ProductDetail() {
                 </span>
               </div>
 
-              {/* Formulation Specification */}
+              {/* Option / Bottle Size Selector */}
               <div>
                 <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-neutral-500 block mb-2">
-                  Select Bottle Size
+                  {archiveOptions.length > 1 ? 'Choose Your Option' : 'Select Bottle Size'}
                 </span>
-                <div className="flex items-center gap-2">
-                  <div className="px-4 py-2 rounded-full text-xs font-mono tracking-wider uppercase bg-black text-white shadow-xs font-semibold cursor-default">
-                    {isArchive ? '4 × 3ml Extrait Archive' : '50ml Signature'}
+                {archiveOptions.length > 1 ? (
+                  <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Choose Your Option">
+                    {archiveOptions.map((opt) => {
+                      const isSelected = String(opt.id) === String(displayProduct.id)
+                      const isBase = !isDiscoveryArchiveOption(opt)
+                      const pillLabel = getArchiveOptionPillLabel(opt, isBase)
+                      const outOfStock = Number(opt.stock ?? 0) <= 0
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleSelectOption(opt)}
+                          aria-pressed={isSelected}
+                          className={`px-4 py-2.5 rounded-full text-xs font-mono tracking-wider uppercase transition-all cursor-pointer border flex items-center gap-2 ${
+                            isSelected
+                              ? 'bg-black text-white border-black shadow-xs font-semibold'
+                              : 'bg-white text-black border-black/15 hover:border-black font-medium'
+                          }`}
+                        >
+                          <span>{pillLabel}</span>
+                          {outOfStock && (
+                            <span className="text-[9px] opacity-70">(Sold Out)</span>
+                          )}
+                        </button>
+                      )
+                    })}
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <div className="px-4 py-2 rounded-full text-xs font-mono tracking-wider uppercase bg-black text-white shadow-xs font-semibold cursor-default">
+                      {isArchive ? '4 × 3ml Extrait Archive' : '50ml Signature'}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                 <button
                   type="button"
+                  disabled={Number(displayProduct.stock ?? 0) <= 0}
                   onClick={handleAddToCart}
-                  className="w-full sm:flex-1 py-3.5 sm:py-4 px-6 rounded-2xl bg-white border border-black text-black text-[11px] sm:text-xs font-mono uppercase tracking-[0.18em] font-semibold hover:bg-neutral-50 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center shadow-xs"
+                  className="w-full sm:flex-1 py-3.5 sm:py-4 px-6 rounded-2xl bg-white border border-black text-black text-[11px] sm:text-xs font-mono uppercase tracking-[0.18em] font-semibold hover:bg-neutral-50 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center shadow-xs disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  {isAdded ? 'Added to Bag [Confirmed]' : 'Add to Bag'}
+                  {Number(displayProduct.stock ?? 0) <= 0
+                    ? 'Out of Stock'
+                    : isAdded
+                    ? 'Added to Bag [Confirmed]'
+                    : 'Add to Bag'}
                 </button>
 
                 <button
                   type="button"
+                  disabled={Number(displayProduct.stock ?? 0) <= 0}
                   onClick={handleBuyNow}
-                  className="w-full sm:flex-1 py-3.5 sm:py-4 px-6 rounded-2xl bg-black text-white text-[11px] sm:text-xs font-mono uppercase tracking-[0.18em] font-semibold hover:bg-neutral-800 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center shadow-md"
+                  className="w-full sm:flex-1 py-3.5 sm:py-4 px-6 rounded-2xl bg-black text-white text-[11px] sm:text-xs font-mono uppercase tracking-[0.18em] font-semibold hover:bg-neutral-800 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center shadow-md disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  Buy Now
+                  {Number(displayProduct.stock ?? 0) <= 0 ? 'Unavailable' : 'Buy Now'}
                 </button>
               </div>
 

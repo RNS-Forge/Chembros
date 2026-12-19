@@ -7,6 +7,7 @@ import { useCart } from '../context/CartContext'
 import { getProductsApi, getCachedProductsSync } from '../services/api'
 import type { Product } from '../types'
 import { CleanProductImage } from '../lib/image-cleaner'
+import { isDiscoveryArchiveBase, isDiscoveryArchiveOption, isHiddenArchiveOption } from '../lib/product-options'
 
 import boyImg from '../assets/bg/productbg.webp'
 import bottle1Raw from '../assets/product/x.webp'
@@ -28,16 +29,12 @@ export default function HomeProduct() {
   const sectionRef = useRef<HTMLDivElement>(null)
   const { addToCart } = useCart()
 
-  // Helper to sort and partition products
+  // Helper to sort and partition products (excludes hidden edition option SKUs like Urai)
   const resolveProductsState = (list: Product[] | null) => {
     if (!Array.isArray(list) || list.length === 0) return { molecules: [], archive: null }
-    const molecules = list.filter((p) => !p.is_archive)
-    const archive = list.find(
-      (p) =>
-        p.is_archive ||
-        p.slug === 'the-discovery-archive' ||
-        p.name.toLowerCase().includes('discovery')
-    )
+    const visible = list.filter((p) => !isHiddenArchiveOption(p))
+    const molecules = visible.filter((p) => !isDiscoveryArchiveBase(p) && !isDiscoveryArchiveOption(p))
+    const archive = visible.find((p) => isDiscoveryArchiveBase(p))
     const sortedMolecules = [...molecules].sort((a, b) => {
       const orderA = a.sort_order != null && a.sort_order > 0 ? a.sort_order : 999999
       const orderB = b.sort_order != null && b.sort_order > 0 ? b.sort_order : 999999

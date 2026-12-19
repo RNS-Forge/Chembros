@@ -1,0 +1,78 @@
+import type { Product } from '@/types'
+
+export const EDITION_OPTION_CATEGORY = 'Edition Option'
+export const LINKED_STANDALONE_CATEGORY = 'Edition Option + Standalone'
+
+export type ProductPlacementMode = 'standalone' | 'linked' | 'both'
+
+/**
+ * Returns the explicit catalog placement mode configured in Admin Panel:
+ * - 'standalone': standalone card in catalog only (not linked inside Discovery Archive)
+ * - 'linked': linked option inside Discovery Archive only (hidden from catalog & sitemap)
+ * - 'both': linked option inside Discovery Archive AND standalone card in catalog & sitemap
+ */
+export function getProductPlacementMode(product?: Partial<Product> | null): ProductPlacementMode {
+  if (!product) return 'standalone'
+  const cat = (product.category || '').trim().toLowerCase()
+  if (cat === 'edition option + standalone') return 'both'
+  if (cat === 'edition option' || cat === 'bundle option') return 'linked'
+  return 'standalone'
+}
+
+/**
+ * STRICT explicit linking check:
+ * A product is ONLY linked as a Discovery Archive option when the admin explicitly
+ * sets its placement to "Linked Card" (Edition Option / legacy Bundle Option)
+ * or "Linked + Standalone" (Edition Option + Standalone).
+ *
+ * NOTE: Never use substring matching like `includes('urai')` because words like
+ * "Madurai" contain "urai" and would be wrongly hidden from the main catalog.
+ */
+export function isDiscoveryArchiveOption(product?: Partial<Product> | null): boolean {
+  const mode = getProductPlacementMode(product)
+  return mode === 'linked' || mode === 'both'
+}
+
+/**
+ * True ONLY when a linked option should be hidden from the main catalog grid,
+ * related products, and sitemap (i.e. placement mode === 'linked').
+ */
+export function isHiddenArchiveOption(product?: Partial<Product> | null): boolean {
+  return getProductPlacementMode(product) === 'linked'
+}
+
+/**
+ * Identifies the primary standalone Discovery Archive product row.
+ */
+export function isDiscoveryArchiveBase(product?: Partial<Product> | null): boolean {
+  if (!product || isDiscoveryArchiveOption(product)) return false
+  const slug = (product.slug || '').trim().toLowerCase()
+  const name = (product.name || '').trim().toLowerCase()
+
+  return (
+    slug === 'the-discovery-archive' ||
+    slug === 'discovery-archive' ||
+    name === 'the discovery archive' ||
+    name === 'discovery archive' ||
+    Boolean(product.is_archive)
+  )
+}
+
+/**
+ * Human-readable selector pill label shown under "Choose Your Option" on Discovery Archive.
+ */
+export function getArchiveOptionPillLabel(product: Partial<Product>, isBase: boolean): string {
+  if (isBase) return '4 × 3ml Extrait Archive'
+  const name = (product.name || '').trim()
+  const slug = (product.slug || '').trim().toLowerCase()
+
+  if (/\burai\b/i.test(name) || /(?:^|-)urai(?:$|-)/.test(slug)) {
+    return 'Urai'
+  }
+
+  const stripped = name
+    .replace(/^(the\s+)?discovery\s+archive\s*[\+\-·:]\s*/i, '')
+    .trim()
+
+  return stripped || name || 'Special Edition'
+}

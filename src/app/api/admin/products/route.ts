@@ -65,6 +65,7 @@ export async function POST(req: Request) {
       fragrance_family: body.fragrance_family || 'Woody',
       concentration: body.concentration || 'Extrait de Parfum',
       volume_ml: Number(body.volume_ml) || 50,
+      is_archive: Boolean(body.is_archive),
       top_notes: body.top_notes || '',
       heart_notes: body.heart_notes || '',
       base_notes: body.base_notes || '',
