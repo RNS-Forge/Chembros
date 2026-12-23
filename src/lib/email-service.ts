@@ -526,6 +526,12 @@ async function getInvoiceAttachment(params: {
       } catch {
         itemsList = []
       }
+      let couponMeta: { coupon_code?: string; discount_amount?: number; raw_subtotal?: number } | null = null
+      try {
+        const { getOrderCouponFromAuditLog } = await import('./order-service')
+        couponMeta = await getOrderCouponFromAuditLog(dbOrder.order_number)
+      } catch {}
+
       invoiceData = {
         id: dbOrder.id,
         order_number: dbOrder.order_number,
@@ -536,6 +542,9 @@ async function getInvoiceAttachment(params: {
         shipping_address: cleanText(dbOrder.shipping_address || params.shippingAddress || ''),
         items: itemsList,
         subtotal: Number(dbOrder.subtotal) || Number(params.totalAmount),
+        raw_subtotal: couponMeta?.raw_subtotal,
+        coupon_code: couponMeta?.coupon_code,
+        discount_amount: couponMeta?.discount_amount,
         shipping_fee: Number(dbOrder.shipping_fee) || 0,
         total_amount: Number(dbOrder.total_amount) || Number(params.totalAmount),
         payment_status: dbOrder.payment_status || 'PAID',

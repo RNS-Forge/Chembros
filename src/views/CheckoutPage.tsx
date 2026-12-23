@@ -7,7 +7,8 @@ import bottleImg from '../assets/bottle.png'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
-import { createOrderApi, verifyOrderPaymentApi, updateProfileApi } from '../services/api'
+import { createOrderApi, verifyOrderPaymentApi, updateProfileApi, validateCouponApi } from '../services/api'
+import { evaluateCoupon, getCouponOffersPreview, type CouponEvaluationResult } from '../lib/coupon-engine'
 import { trackBeginCheckout, trackAddShippingInfo, trackAddPaymentInfo } from '../lib/analytics'
 import {
   Lock,
@@ -32,6 +33,9 @@ import {
   Truck,
   Check,
   Zap,
+  Tag,
+  X,
+  BadgePercent,
 } from 'lucide-react'
 
 declare global {
@@ -79,6 +83,83 @@ export default function CheckoutPage() {
 
   // Delivery Method Selection (Standard vs Express Priority)
   const [selectedDeliveryMethod, setSelectedDeliveryMethod] = useState<'STANDARD' | 'EXPRESS'>('STANDARD')
+
+  // Coupon & Offers State (Swiggy / Zomato / Myntra style)
+  const couponsEnabled = settings.enable_coupons !== false
+  const [couponInput, setCouponInput] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponEvaluationResult | null>(null)
+  const [couponLoading, setCouponLoading] = useState(false)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [couponNotice, setCouponNotice] = useState<string | null>(null)
+  const [isOffersModalOpen, setIsOffersModalOpen] = useState(false)
+
+  const couponLineItems = items.map((i) => ({
+    product_id: i.product.id,
+    slug: i.product.slug,
+    name: i.product.name,
+    price: i.product.price,
+    quantity: i.quantity,
+  }))
+
+  const availableOffers = couponsEnabled
+    ? getCouponOffersPreview(couponLineItems, settings)
+    : []
+
+  // Auto-revalidate or remove applied coupon instantly if user changes bag contents
+  useEffect(() => {
+    if (!appliedCoupon) return
+    if (!couponsEnabled) {
+      setAppliedCoupon(null)
+      setCouponNotice(`Coupon ${appliedCoupon.code} removed because coupons are currently disabled.`)
+      return
+    }
+    const recheck = evaluateCoupon(appliedCoupon.code, couponLineItems, settings)
+    if (!recheck.valid) {
+      const prevCode = appliedCoupon.code
+      setAppliedCoupon(null)
+      setCouponError(null)
+      setCouponNotice(`Coupon ${prevCode} removed — ${recheck.message}`)
+    } else if (
+      recheck.discount_amount !== appliedCoupon.discount_amount ||
+      recheck.extra_items_count !== appliedCoupon.extra_items_count
+    ) {
+      setAppliedCoupon(recheck)
+    }
+  }, [items, settings.enable_coupons, settings.coupons])
+
+  const handleApplyCoupon = async (explicitCode?: string) => {
+    const codeToTry = (explicitCode !== undefined ? explicitCode : couponInput).trim().toUpperCase()
+    if (!codeToTry) {
+      setCouponError('Please enter a coupon code.')
+      return
+    }
+    setCouponLoading(true)
+    setCouponError(null)
+    setCouponNotice(null)
+    try {
+      const res = await validateCouponApi(codeToTry, couponLineItems)
+      if (!res.valid) {
+        setCouponError(res.message || `Coupon "${codeToTry}" cannot be applied.`)
+        return
+      }
+      setAppliedCoupon(res)
+      setCouponInput(res.code)
+      setCouponError(null)
+      setCouponNotice(null)
+      setIsOffersModalOpen(false)
+    } catch (err: any) {
+      setCouponError(err?.message || 'Unable to verify coupon right now. Please try again.')
+    } finally {
+      setCouponLoading(false)
+    }
+  }
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null)
+    setCouponInput('')
+    setCouponError(null)
+    setCouponNotice(null)
+  }
 
   // Payment Method: 100% Online Pre-Payment via Cashfree
   const selectedPaymentMethod = 'ONLINE'
@@ -160,8 +241,11 @@ export default function CheckoutPage() {
     ? defaultZoneFee
     : (typeof settings.default_delivery_fee === 'number' ? settings.default_delivery_fee : 100)
 
+  const couponDiscount = appliedCoupon?.valid ? appliedCoupon.discount_amount : 0
+  const netSubtotal = Math.max(0, Math.round((subtotal - couponDiscount) * 100) / 100)
+
   const freeThreshold = typeof settings.free_shipping_threshold === 'number' ? settings.free_shipping_threshold : 1500
-  const isFreeShipping = !deliveryChargesEnabled || (settings.enable_free_shipping !== false && subtotal >= freeThreshold)
+  const isFreeShipping = !deliveryChargesEnabled || (settings.enable_free_shipping !== false && netSubtotal >= freeThreshold)
   const standardShippingCost = isFreeShipping ? 0 : baseStandardFee
 
   const expressAddonFee = typeof settings.express_dispatch_fee === 'number' ? settings.express_dispatch_fee : 150
@@ -174,10 +258,10 @@ export default function CheckoutPage() {
     ? expressShippingCost
     : standardShippingCost
 
-  const finalTotal = subtotal + finalShippingFee
+  const finalTotal = Math.round((netSubtotal + finalShippingFee) * 100) / 100
 
-  // 18% GST (9% CGST + 9% SGST) breakdown included in formulation prices
-  const totalGst = subtotal > 0 ? subtotal - subtotal / 1.18 : 0
+  // 18% GST (9% CGST + 9% SGST) breakdown included in discounted net formulation prices
+  const totalGst = netSubtotal > 0 ? netSubtotal - netSubtotal / 1.18 : 0
   const cgst = Math.ceil(totalGst / 2)
   const sgst = Math.floor(totalGst / 2)
 
@@ -290,6 +374,7 @@ export default function CheckoutPage() {
         shipping_fee: finalShippingFee,
         payment_method: selectedPaymentMethod,
         delivery_method: selectedDeliveryMethod,
+        coupon_code: appliedCoupon?.valid ? appliedCoupon.code : undefined,
         items: items.map((i) => ({
           product_id: i.product.id,
           slug: i.product.slug,
@@ -447,6 +532,12 @@ export default function CheckoutPage() {
                   <span>Subtotal</span>
                   <span className="font-mono text-black">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
+                {appliedCoupon?.valid && couponDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-medium">
+                    <span>Coupon ({appliedCoupon.code})</span>
+                    <span className="font-mono">−₹{couponDiscount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span>Shipping (Standard)</span>
                   <span className="text-emerald-700 font-medium">{finalShippingFee === 0 ? 'Complimentary Free' : `₹${finalShippingFee}`}</span>
@@ -466,6 +557,81 @@ export default function CheckoutPage() {
             </div>
           )}
         </div>
+
+        {/* Mobile Always-Visible Apply Coupon Strip */}
+        {couponsEnabled && (
+          <div className="lg:hidden mb-6 bg-white border border-black/5 rounded-2xl p-4 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-black">
+                <Tag className="w-3.5 h-3.5" />
+                <span>{appliedCoupon?.valid ? `Applied: ${appliedCoupon.code}` : 'Apply Coupon'}</span>
+              </span>
+              {appliedCoupon?.valid ? (
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="text-[11px] font-mono uppercase tracking-wider text-rose-600 font-semibold cursor-pointer"
+                >
+                  Remove
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsOffersModalOpen(true)}
+                  className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 font-semibold cursor-pointer"
+                >
+                  {availableOffers.length > 0 ? `View Offers (${availableOffers.length})` : 'Enter Code'}
+                </button>
+              )}
+            </div>
+
+            {appliedCoupon?.valid ? (
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-[11px] text-emerald-900">
+                <span className="font-medium leading-snug">{appliedCoupon.message}</span>
+                <span className="font-mono font-bold shrink-0">−₹{couponDiscount.toLocaleString('en-IN')}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value.toUpperCase())
+                    if (couponError) setCouponError(null)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleApplyCoupon()
+                    }
+                  }}
+                  placeholder="Enter coupon code"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-neutral-50 border border-neutral-300 text-xs font-mono uppercase tracking-wider text-black focus:outline-none focus:border-black"
+                />
+                <button
+                  type="button"
+                  disabled={couponLoading}
+                  onClick={() => handleApplyCoupon()}
+                  className="px-4 py-2 rounded-xl bg-black text-white text-[11px] font-mono uppercase tracking-wider font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {couponLoading ? '...' : 'Apply'}
+                </button>
+              </div>
+            )}
+
+            {couponError && (
+              <p className="text-[11px] text-rose-600 flex items-start gap-1.5 leading-snug">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{couponError}</span>
+              </p>
+            )}
+            {couponNotice && (
+              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
+                {couponNotice}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* 7:5 Ratio Grid: Left Shipping Form & Right Bag Summary */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-12 items-start">
@@ -947,12 +1113,102 @@ export default function CheckoutPage() {
               ))}
             </div>
 
+            {/* Apply Coupon Card (Swiggy / Zomato / Myntra style) */}
+            {couponsEnabled && (
+              <div className="pt-4 border-t border-black/5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-black">
+                    <Tag className="w-3.5 h-3.5" />
+                    <span>Apply Coupon</span>
+                  </span>
+                  {availableOffers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setIsOffersModalOpen(true)}
+                      className="text-[10px] font-mono uppercase tracking-wider text-emerald-700 hover:text-emerald-800 font-semibold cursor-pointer"
+                    >
+                      View Offers ({availableOffers.length})
+                    </button>
+                  )}
+                </div>
+
+                {appliedCoupon?.valid ? (
+                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <BadgePercent className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-900">
+                          {appliedCoupon.code} Applied
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="text-[10px] font-mono uppercase tracking-wider text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-emerald-800 leading-relaxed">
+                      {appliedCoupon.message}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => {
+                        setCouponInput(e.target.value.toUpperCase())
+                        if (couponError) setCouponError(null)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          handleApplyCoupon()
+                        }
+                      }}
+                      placeholder="Enter coupon code"
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 text-xs font-mono uppercase tracking-wider text-black focus:outline-none focus:ring-1 focus:ring-black focus:border-black"
+                    />
+                    <button
+                      type="button"
+                      disabled={couponLoading}
+                      onClick={() => handleApplyCoupon()}
+                      className="px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-[11px] font-mono uppercase tracking-wider font-semibold transition-colors cursor-pointer disabled:opacity-50 shrink-0 flex items-center gap-1.5"
+                    >
+                      {couponLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Apply'}
+                    </button>
+                  </div>
+                )}
+
+                {couponError && (
+                  <p className="text-[11px] text-rose-600 flex items-start gap-1.5 leading-snug">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span>{couponError}</span>
+                  </p>
+                )}
+
+                {couponNotice && (
+                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-snug">
+                    {couponNotice}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Calculations Breakdown */}
             <div className="space-y-2.5 pt-4 border-t border-black/5 text-xs text-neutral-600">
               <div className="flex justify-between">
                 <span>Subtotal</span>
                 <span className="font-mono text-black font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
+              {appliedCoupon?.valid && couponDiscount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-medium">
+                  <span>Coupon Discount ({appliedCoupon.code})</span>
+                  <span className="font-mono font-semibold">−₹{couponDiscount.toLocaleString('en-IN')}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Delivery (Standard)</span>
                 <span className="font-medium text-emerald-700">
@@ -970,15 +1226,197 @@ export default function CheckoutPage() {
               <p className="text-[11px] text-neutral-400 pt-0.5">
                 All prices are inclusive of 18% GST (9% CGST + 9% SGST).
               </p>
-              <div className="flex justify-between text-base font-bold text-black pt-3 border-t border-black/5">
+              <div className="flex justify-between items-baseline text-base font-bold text-black pt-3 border-t border-black/5">
                 <span>Total Due</span>
-                <span className="font-mono text-lg">₹{finalTotal.toLocaleString('en-IN')}</span>
+                <div className="flex items-baseline gap-2">
+                  {appliedCoupon?.valid && couponDiscount > 0 && (
+                    <span className="text-xs font-mono font-normal text-neutral-400 line-through">
+                      ₹{(subtotal + finalShippingFee).toLocaleString('en-IN')}
+                    </span>
+                  )}
+                  <span className="font-mono text-lg">₹{finalTotal.toLocaleString('en-IN')}</span>
+                </div>
               </div>
             </div>
           </div>
 
         </div>
       </main>
+
+      {/* Swiggy / Zomato / Myntra-style Available Offers Modal */}
+      {isOffersModalOpen && (
+        <div
+          className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in"
+          onClick={() => setIsOffersModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-neutral-200 shadow-2xl space-y-5 max-h-[85vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-black/5">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400">
+                  Offers &amp; Coupons
+                </p>
+                <h3 className="font-['Cinzel',serif] text-base font-bold uppercase tracking-wider text-black">
+                  Apply Coupon
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsOffersModalOpen(false)}
+                aria-label="Close offers"
+                className="p-2 rounded-full text-neutral-400 hover:text-black hover:bg-neutral-100 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Manual Coupon Code Input */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value.toUpperCase())
+                    if (couponError) setCouponError(null)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleApplyCoupon()
+                    }
+                  }}
+                  placeholder="Enter coupon code"
+                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 text-xs font-mono uppercase tracking-wider text-black focus:outline-none focus:ring-1 focus:ring-black focus:border-black"
+                />
+                <button
+                  type="button"
+                  disabled={couponLoading}
+                  onClick={() => handleApplyCoupon()}
+                  className="px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-[11px] font-mono uppercase tracking-wider font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {couponLoading ? '...' : 'Apply'}
+                </button>
+              </div>
+              {couponError && (
+                <p className="text-[11px] text-rose-600 flex items-start gap-1.5 leading-snug">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{couponError}</span>
+                </p>
+              )}
+            </div>
+
+            {/* Available Offer Cards */}
+            {availableOffers.length > 0 && (
+              <div className="space-y-3">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 block">
+                  Available Offers
+                </span>
+
+                {availableOffers.map((offer) => {
+                  const isApplied = appliedCoupon?.valid && appliedCoupon.code === offer.code
+                  return (
+                    <div
+                      key={offer.code}
+                      className={`p-4 rounded-2xl border space-y-3 ${
+                        offer.eligible
+                          ? 'bg-emerald-50/60 border-emerald-200'
+                          : 'bg-[#FAF9F6] border-black/10'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-dashed border-black/40 bg-white font-mono text-[11px] font-bold uppercase tracking-wider text-black">
+                            <Tag className="w-3 h-3" />
+                            {offer.code}
+                          </span>
+                          <h4 className="text-xs font-bold text-black pt-1">
+                            {offer.title}
+                          </h4>
+                          <p className="text-[11px] text-neutral-600 leading-relaxed">
+                            {offer.description}
+                          </p>
+                        </div>
+
+                        {isApplied ? (
+                          <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-emerald-700 px-2.5 py-1 rounded-full bg-emerald-100 shrink-0">
+                            Applied
+                          </span>
+                        ) : offer.eligible ? (
+                          <button
+                            type="button"
+                            disabled={couponLoading}
+                            onClick={() => handleApplyCoupon(offer.code)}
+                            className="px-4 py-1.5 rounded-full bg-black text-white text-[10px] font-mono uppercase tracking-wider font-semibold hover:bg-neutral-800 cursor-pointer shrink-0"
+                          >
+                            Apply
+                          </button>
+                        ) : (
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 shrink-0">
+                            Locked
+                          </span>
+                        )}
+                      </div>
+
+                      {/* 4-Bottle Checklist */}
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {offer.checklist.map((row) => (
+                          <div
+                            key={row.slug}
+                            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono flex items-center gap-1.5 border ${
+                              row.in_cart
+                                ? 'bg-white border-emerald-200 text-emerald-800 font-semibold'
+                                : 'bg-white/60 border-neutral-200 text-neutral-500'
+                            }`}
+                          >
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] shrink-0 ${
+                                row.in_cart
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'border border-neutral-300'
+                              }`}
+                            >
+                              {row.in_cart ? '✓' : ''}
+                            </span>
+                            <span className="truncate">{row.label}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
+                        {offer.eligible ? (
+                          <span className="text-emerald-800 font-semibold">
+                            Save ₹{offer.potential_discount.toLocaleString('en-IN')} on this order!
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-neutral-600 leading-snug">
+                              Add {offer.missing_labels.join(', ')} to unlock.
+                            </span>
+                            <Link
+                              to="/fragrances"
+                              onClick={() => setIsOffersModalOpen(false)}
+                              className="text-[10px] font-mono uppercase tracking-wider text-black underline font-semibold shrink-0"
+                            >
+                              Shop
+                            </Link>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            <p className="text-[10px] text-neutral-400 leading-relaxed pt-1 border-t border-black/5">
+              Valid strictly on 1 complete set of the 4 distinct Molecule Series bottles per order. Extra quantities or other products are billed at regular price.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Cashfree Sandbox Simulator Modal */}
       {simulationModal && (

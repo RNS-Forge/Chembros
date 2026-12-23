@@ -5,6 +5,7 @@ import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
 import type { Product, Order, AdminStats, User, AdminLogItem, PlatformSettings, CustomerReview } from '../types'
 import { DEFAULT_PLATFORM_SETTINGS } from '../types'
+import { MOLECULE_SERIES_SLUGS } from '../lib/coupon-engine'
 import {
   getAdminStatsApi,
   getAdminProductsApi,
@@ -3986,6 +3987,178 @@ export default function AdminPage() {
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* 5. Coupons & Bundle Offers */}
+              <div className="bg-white rounded-3xl border border-neutral-200 shadow-xs p-6 sm:p-8 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-100">
+                  <div>
+                    <h3 className="font-bold text-sm uppercase tracking-wider text-black">
+                      5. Coupons &amp; Molecule 4-Pack Offer
+                    </h3>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      Configure the checkout coupon code for buying all 4 distinct Molecule Series bottles (J, T, X &amp; R). Extra items or additional quantities are always charged at full price.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[9px] font-mono px-2 py-0.5 rounded uppercase font-semibold ${
+                        settingsForm.enable_coupons !== false
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-neutral-200 text-neutral-600'
+                      }`}
+                    >
+                      {settingsForm.enable_coupons !== false ? 'Coupons ON' : 'Coupons OFF'}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settingsForm.enable_coupons !== false}
+                      onClick={() =>
+                        setSettingsForm({
+                          ...settingsForm,
+                          enable_coupons: settingsForm.enable_coupons === false,
+                        })
+                      }
+                      className={`w-12 h-6.5 flex items-center rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                        settingsForm.enable_coupons !== false ? 'bg-[#4a2e70]' : 'bg-neutral-300'
+                      }`}
+                    >
+                      <div
+                        className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform transition-transform ${
+                          settingsForm.enable_coupons !== false ? 'translate-x-5.5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {(() => {
+                  const defaultCoupon = DEFAULT_PLATFORM_SETTINGS.coupons?.[0] || {
+                    code: 'MOLECULE4',
+                    title: 'Molecule Series 4-Pack Offer',
+                    description: 'Buy all 4 distinct bottles (Molecule J, T, X & R) for ₹10,000. Extra items are billed at regular price.',
+                    bundle_price: 10000,
+                    required_slugs: [...MOLECULE_SERIES_SLUGS],
+                    max_sets_per_order: 1,
+                    active: true,
+                    is_public: true,
+                  }
+                  const activeCoupon =
+                    Array.isArray(settingsForm.coupons) && settingsForm.coupons.length > 0
+                      ? settingsForm.coupons[0]
+                      : defaultCoupon
+
+                  const updatePrimaryCoupon = (patch: Partial<typeof activeCoupon>) => {
+                    const nextCoupon = {
+                      ...activeCoupon,
+                      ...patch,
+                      required_slugs: [...MOLECULE_SERIES_SLUGS],
+                      max_sets_per_order: 1,
+                    }
+                    const rest = Array.isArray(settingsForm.coupons) ? settingsForm.coupons.slice(1) : []
+                    setSettingsForm({
+                      ...settingsForm,
+                      coupons: [nextCoupon, ...rest],
+                    })
+                  }
+
+                  const disabled = settingsForm.enable_coupons === false
+
+                  return (
+                    <div className={`space-y-4 text-xs ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                          <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                            Coupon Code
+                          </label>
+                          <input
+                            type="text"
+                            value={activeCoupon.code}
+                            onChange={(e) =>
+                              updatePrimaryCoupon({
+                                code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+                              })
+                            }
+                            placeholder="MOLECULE4"
+                            className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 font-mono uppercase font-bold tracking-wider text-black focus:outline-none focus:border-black"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                            4-Bottle Bundle Price (₹)
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={activeCoupon.bundle_price}
+                            onChange={(e) =>
+                              updatePrimaryCoupon({ bundle_price: Math.max(1, Number(e.target.value) || 0) })
+                            }
+                            className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 font-mono font-semibold text-black focus:outline-none focus:border-black"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                            Offer Title
+                          </label>
+                          <input
+                            type="text"
+                            value={activeCoupon.title}
+                            onChange={(e) => updatePrimaryCoupon({ title: e.target.value })}
+                            placeholder="Molecule Series 4-Pack Offer"
+                            className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 text-black focus:outline-none focus:border-black"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                          Offer Description (Shown in Checkout Offers Modal)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeCoupon.description || ''}
+                          onChange={(e) => updatePrimaryCoupon({ description: e.target.value })}
+                          className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 text-black focus:outline-none focus:border-black"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-6 pt-1">
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={activeCoupon.active !== false}
+                            onChange={(e) => updatePrimaryCoupon({ active: e.target.checked })}
+                            className="w-4 h-4 accent-[#4a2e70]"
+                          />
+                          <span className="font-semibold text-neutral-800">Offer Active</span>
+                        </label>
+
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={activeCoupon.is_public !== false}
+                            onChange={(e) => updatePrimaryCoupon({ is_public: e.target.checked })}
+                            className="w-4 h-4 accent-[#4a2e70]"
+                          />
+                          <span className="font-semibold text-neutral-800">
+                            Show in Checkout &ldquo;Available Offers&rdquo;
+                          </span>
+                          <span className="text-[10px] text-neutral-500">
+                            (uncheck for private code-only sharing)
+                          </span>
+                        </label>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-[#faf8fd] border border-[#dcd0ee] text-[11px] text-[#4a2e70]">
+                        <strong>Locked Eligibility Rule:</strong> Strictly applies to <strong>1 complete set</strong> of all 4 distinct bottles (<strong>Molecule J, Molecule T, Molecule X &amp; Molecule R</strong>). Missing any bottle blocks the coupon; extra quantities or any 5th product are charged at regular price. Server re-verifies every order before Cashfree payment.
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
 
               {/* Bottom Primary Save Bar */}

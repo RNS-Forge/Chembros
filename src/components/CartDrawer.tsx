@@ -3,7 +3,8 @@ import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
-import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, AlertCircle } from 'lucide-react'
+import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, AlertCircle, Tag } from 'lucide-react'
+import { getCouponOffersPreview } from '../lib/coupon-engine'
 import bottleImg from '../assets/bottle.png'
 import { CleanProductImage } from '../lib/image-cleaner'
 
@@ -65,6 +66,34 @@ export default function CartDrawer() {
               </span>
             )}
           </div>
+
+          {/* Subtle Coupon Progress Banner (only shown when user has 1+ Molecule Series bottle) */}
+          {(() => {
+            if (settings.enable_coupons === false || items.length === 0) return null
+            const lineItems = items.map((i) => ({
+              product_id: i.product.id,
+              slug: i.product.slug,
+              name: i.product.name,
+              price: i.product.price,
+              quantity: i.quantity,
+            }))
+            const offer = getCouponOffersPreview(lineItems, settings)[0]
+            if (!offer || offer.present_slugs.length === 0) return null
+            return (
+              <div className="px-6 py-2.5 bg-[#faf8fd] border-b border-[#e8dff5] text-[11px] flex items-center gap-2 text-[#4a2e70]">
+                <Tag className="w-3.5 h-3.5 shrink-0" />
+                {offer.eligible ? (
+                  <span>
+                    All 4 Molecule bottles in bag! Apply <strong className="font-mono">{offer.code}</strong> at checkout to save <strong>₹{offer.potential_discount.toLocaleString('en-IN')}</strong>.
+                  </span>
+                ) : (
+                  <span>
+                    Add <strong>{offer.missing_labels.join(', ')}</strong> to unlock <strong className="font-mono">{offer.code}</strong> (all 4 for ₹{offer.bundle_price.toLocaleString('en-IN')}).
+                  </span>
+                )}
+              </div>
+            )
+          })()}
 
           {/* Cart Item List */}
           <div className="flex-1 overflow-y-auto px-6 py-4 divide-y divide-neutral-100">

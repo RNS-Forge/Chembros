@@ -4,8 +4,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { cashfreeService } from '@/lib/cashfree-service'
 import { getUserFromAuthHeader } from '@/lib/auth-service'
 import { getPlatformSettingsServer } from '@/lib/settings-service'
-import { saveAwaitingPaymentOrder } from '@/lib/order-service'
-import { persistPaidOrder } from '@/lib/order-service'
+import { saveAwaitingPaymentOrder, persistPaidOrder } from '@/lib/order-service'
+import { evaluateCoupon } from '@/lib/coupon-engine'
 
 function generateOrderNumber(): string {
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '')
@@ -16,7 +16,7 @@ function generateOrderNumber(): string {
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { items, customer_name, customer_email, customer_phone, shipping_address } = body
+    const { items, customer_name, customer_email, customer_phone, shipping_address, coupon_code } = body
 
     if (!items || !Array.isArray(items) || items.length === 0 || items.length > 50) {
       return NextResponse.json({ detail: 'Order must contain between 1 and 50 fragrance items.' }, { status: 400 })
@@ -105,10 +105,24 @@ export async function POST(req: Request) {
       })
     }
 
-    // 2. Max Cart Order Limit Enforcement
-    if (settings.max_cart_value > 0 && subtotal > settings.max_cart_value) {
+    // 2. Authoritative Server-Side Coupon Validation (never trusts client discount or total_amount)
+    const rawSubtotal = Math.round(subtotal * 100) / 100
+    let appliedCouponCode: string | undefined
+    let discountAmount = 0
+    if (typeof coupon_code === 'string' && coupon_code.trim().length > 0) {
+      const couponRes = evaluateCoupon(coupon_code, itemsJsonList, settings)
+      if (!couponRes.valid) {
+        return NextResponse.json({ detail: couponRes.message }, { status: 400 })
+      }
+      appliedCouponCode = couponRes.code
+      discountAmount = couponRes.discount_amount
+    }
+    const netSubtotal = Math.max(0, Math.round((rawSubtotal - discountAmount) * 100) / 100)
+
+    // 3. Max Cart Order Limit Enforcement
+    if (settings.max_cart_value > 0 && netSubtotal > settings.max_cart_value) {
       return NextResponse.json(
-        { detail: `Order value (Rs. ${subtotal.toLocaleString('en-IN')}) exceeds the maximum permissible limit of Rs. ${settings.max_cart_value.toLocaleString('en-IN')}. Please reduce item quantities.` },
+        { detail: `Order value (Rs. ${netSubtotal.toLocaleString('en-IN')}) exceeds the maximum permissible limit of Rs. ${settings.max_cart_value.toLocaleString('en-IN')}. Please reduce item quantities.` },
         { status: 400 }
       )
     }
@@ -167,7 +181,7 @@ export async function POST(req: Request) {
     const freeThreshold =
       typeof settings.free_shipping_threshold === 'number' ? settings.free_shipping_threshold : 1500
     const isFreeShipping =
-      !deliveryChargesEnabled || (settings.enable_free_shipping !== false && subtotal >= freeThreshold)
+      !deliveryChargesEnabled || (settings.enable_free_shipping !== false && netSubtotal >= freeThreshold)
     const standardShippingCost = isFreeShipping ? 0 : baseStandardFee
 
     const deliveryMethodsEnabled = settings.enable_delivery_methods !== false
@@ -178,7 +192,7 @@ export async function POST(req: Request) {
       expressEnabled && body.delivery_method === 'EXPRESS'
         ? standardShippingCost + expressAddonFee
         : standardShippingCost
-    const totalAmount = Math.round((subtotal + shippingFee) * 100) / 100
+    const totalAmount = Math.round((netSubtotal + shippingFee) * 100) / 100
 
     const orderNumber = generateOrderNumber()
     const cfOrderId = `cf_${orderNumber}`
@@ -195,7 +209,10 @@ export async function POST(req: Request) {
         customer_phone: cleanPhone,
         shipping_address: cleanAddress,
         items: itemsJsonList,
-        subtotal,
+        subtotal: netSubtotal,
+        raw_subtotal: rawSubtotal,
+        coupon_code: appliedCouponCode,
+        discount_amount: discountAmount,
         shipping_fee: shippingFee,
         total_amount: totalAmount,
         cashfree_order_id: `test_${orderNumber}`,
@@ -254,7 +271,10 @@ export async function POST(req: Request) {
       customer_phone: cleanPhone,
       shipping_address: cleanAddress,
       items: itemsJsonList,
-      subtotal,
+      subtotal: netSubtotal,
+      raw_subtotal: rawSubtotal,
+      coupon_code: appliedCouponCode,
+      discount_amount: discountAmount,
       shipping_fee: shippingFee,
       total_amount: totalAmount,
       cashfree_order_id: cfOrderId,

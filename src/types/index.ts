@@ -166,6 +166,17 @@ export interface LocationDeliveryRate {
   fee: number
 }
 
+export interface CouponConfig {
+  code: string
+  title: string
+  description?: string
+  bundle_price: number
+  required_slugs: string[]
+  max_sets_per_order?: number
+  active: boolean
+  is_public?: boolean
+}
+
 export interface PlatformSettings {
   // 1. Payment Methods Permissions
   enable_online_payment: boolean
@@ -196,6 +207,7 @@ export interface PlatformSettings {
   // 4. Checkout Flow & Client Permissions
   allow_guest_checkout: boolean
   enable_coupons?: boolean
+  coupons?: CouponConfig[]
   allow_client_cancellation?: boolean
 
   // Storefront & Catalog (Preserved for internal compatibility)
@@ -241,6 +253,18 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   // Checkout & Accounts
   allow_guest_checkout: true,
   enable_coupons: true,
+  coupons: [
+    {
+      code: 'MOLECULE4',
+      title: 'Molecule Series 4-Pack Offer',
+      description: 'Buy all 4 distinct bottles (Molecule J, T, X & R) for ₹10,000. Extra items are billed at regular price.',
+      bundle_price: 10000,
+      required_slugs: ['molecule-j', 'molecule-t', 'molecule-x', 'molecule-r'],
+      max_sets_per_order: 1,
+      active: true,
+      is_public: true,
+    },
+  ],
   allow_client_cancellation: false,
 
   // Storefront & Catalog

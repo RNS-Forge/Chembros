@@ -1549,13 +1549,47 @@ export interface CreateOrderPayload {
   shipping_fee?: number
   payment_method?: string
   delivery_method?: string
+  coupon_code?: string
   items: {
     product_id: number | string
+    slug?: string
     name: string
     price: number
     quantity: number
     volume_ml?: number
   }[]
+}
+
+export async function validateCouponApi(
+  code: string,
+  items: { product_id: number | string; slug?: string; name?: string; price: number; quantity: number }[]
+): Promise<{
+  valid: boolean
+  code: string
+  title: string
+  description: string
+  bundle_price: number
+  raw_subtotal: number
+  eligible_subtotal: number
+  discount_amount: number
+  final_subtotal: number
+  applied_sets: number
+  present_slugs: string[]
+  missing_slugs: string[]
+  missing_labels: string[]
+  extra_items_count: number
+  message: string
+}> {
+  const res = await fetch('/api/coupons/validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, items }),
+  })
+  const data = await res.json()
+  if (!res.ok && data?.valid === undefined) {
+    throw new Error(data?.message || data?.detail || 'Could not validate coupon.')
+  }
+  return data
 }
 
 export async function createOrderApi(payload: CreateOrderPayload): Promise<{

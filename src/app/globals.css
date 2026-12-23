@@ -217,3 +217,29 @@ body {
   animation: iDotGlow 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   transform-origin: 488px 74px;
 }
+
+/* Top announcement offer band marquee (scrolls continuously left -> right) */
+@keyframes announcement-marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.animate-announcement-ltr {
+  animation: announcement-marquee-ltr 34s linear infinite;
+  will-change: transform;
+}
+
+.announcement-bar:hover .animate-announcement-ltr {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-announcement-ltr {
+    animation: none;
+    transform: none;
+  }
+}

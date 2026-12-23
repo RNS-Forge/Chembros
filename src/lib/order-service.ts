@@ -13,6 +13,9 @@ export interface PendingOrderPayload {
   shipping_address: string
   items: any[]
   subtotal: number
+  raw_subtotal?: number
+  coupon_code?: string
+  discount_amount?: number
   shipping_fee: number
   total_amount: number
   cashfree_order_id: string
@@ -52,7 +55,11 @@ export async function saveAwaitingPaymentOrder(payload: PendingOrderPayload): Pr
 
   try {
     const summary = formatItemsSummary(payload.items || []).replace(/\n/g, '; ')
-    const readable = `Order #${payload.order_number} awaiting payment (₹${Number(payload.total_amount).toLocaleString('en-IN')}) by ${payload.customer_name} (${payload.customer_phone}) — ${summary} | Ship to: ${payload.shipping_address}`
+    const couponNote =
+      payload.coupon_code && Number(payload.discount_amount) > 0
+        ? ` | Coupon: ${payload.coupon_code} (-₹${Number(payload.discount_amount).toLocaleString('en-IN')})`
+        : ''
+    const readable = `Order #${payload.order_number} awaiting payment (₹${Number(payload.total_amount).toLocaleString('en-IN')}) by ${payload.customer_name} (${payload.customer_phone}) — ${summary}${couponNote} | Ship to: ${payload.shipping_address}`
     const detailsWithPayload = `${readable} <!--PENDING:${JSON.stringify(payload)}-->`
 
     const { error: insErr } = await supabaseAdmin.from('audit_logs').insert({
@@ -99,6 +106,23 @@ export async function getAwaitingPaymentOrderFromAuditLog(orderNumber: string): 
   } catch (err) {
     console.warn('Could not parse pending order from audit_logs:', err)
     return null
+  }
+}
+
+/**
+ * Retrieve any coupon code and discount applied to an order from audit_logs (zero-migration lookup for invoices).
+ */
+export async function getOrderCouponFromAuditLog(
+  orderNumber: string
+): Promise<{ coupon_code?: string; discount_amount?: number; raw_subtotal?: number } | null> {
+  const payload = await getAwaitingPaymentOrderFromAuditLog(orderNumber)
+  if (!payload || (!payload.coupon_code && !Number(payload.discount_amount))) {
+    return null
+  }
+  return {
+    coupon_code: payload.coupon_code || undefined,
+    discount_amount: Number(payload.discount_amount) || 0,
+    raw_subtotal: Number(payload.raw_subtotal) || undefined,
   }
 }
 
@@ -264,10 +288,15 @@ export async function persistPaidOrder(payload: PendingOrderPayload): Promise<Pe
     console.warn('Order placed email dispatch note:', emailErr)
   }
 
+  const couponAuditNote =
+    payload.coupon_code && Number(payload.discount_amount) > 0
+      ? ` Coupon ${payload.coupon_code} (-₹${Number(payload.discount_amount).toLocaleString('en-IN')}).`
+      : ''
+
   await recordAuditLog({
     action: 'ORDER_PAID_CONFIRMED',
     category: 'ORDER',
-    details: `Order #${payload.order_number} confirmed (₹${Number(payload.total_amount).toLocaleString('en-IN')}) for ${payload.customer_name || payload.customer_email}.`,
+    details: `Order #${payload.order_number} confirmed (₹${Number(payload.total_amount).toLocaleString('en-IN')}) for ${payload.customer_name || payload.customer_email}.${couponAuditNote}`,
     user_email: payload.customer_email,
     status: 'SUCCESS',
   })

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { generateInvoiceHtml, generateInvoicePdfBuffer, InvoiceOrderData } from '@/lib/invoice-generator'
 import { getUserFromAuthHeader } from '@/lib/auth-service'
+import { getOrderCouponFromAuditLog } from '@/lib/order-service'
 
 export async function GET(
   req: Request,
@@ -59,6 +60,8 @@ export async function GET(
       itemsList = []
     }
 
+    const couponMeta = await getOrderCouponFromAuditLog(order.order_number)
+
     const orderData: InvoiceOrderData = {
       id: order.id,
       order_number: order.order_number,
@@ -69,6 +72,9 @@ export async function GET(
       shipping_address: order.shipping_address,
       items: itemsList,
       subtotal: Number(order.subtotal) || 0,
+      raw_subtotal: couponMeta?.raw_subtotal,
+      coupon_code: couponMeta?.coupon_code,
+      discount_amount: couponMeta?.discount_amount,
       shipping_fee: Number(order.shipping_fee) || 0,
       total_amount: Number(order.total_amount) || 0,
       payment_status: order.payment_status || 'PAID',

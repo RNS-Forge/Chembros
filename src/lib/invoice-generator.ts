@@ -17,6 +17,9 @@ export interface InvoiceOrderData {
   shipping_address: string
   items: InvoiceItem[]
   subtotal: number
+  raw_subtotal?: number
+  coupon_code?: string
+  discount_amount?: number
   shipping_fee: number
   total_amount: number
   payment_status: string
@@ -42,9 +45,15 @@ export function generateInvoiceHtml(order: InvoiceOrderData, autoPrint = false, 
     ? JSON.parse(order.items)
     : []
 
-  const subtotal =
-    Number(order.subtotal) ||
-    items.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1), 0)
+  const itemsSubtotal = items.reduce(
+    (sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1),
+    0
+  )
+  const subtotal = Number(order.subtotal) || itemsSubtotal
+  const rawSubtotal = Number(order.raw_subtotal) || itemsSubtotal
+  const inferredDiscount = rawSubtotal > subtotal + 0.01 ? Math.round((rawSubtotal - subtotal) * 100) / 100 : 0
+  const discountAmount = Math.max(0, Number(order.discount_amount) || inferredDiscount)
+  const couponLabel = order.coupon_code ? `Coupon (${escapeHtml(order.coupon_code)})` : 'Coupon discount'
   const shippingFee = Number(order.shipping_fee) || 0
   const total = Number(order.total_amount) || subtotal + shippingFee
 
@@ -357,6 +366,8 @@ ${itemsHtml}
   </table>
 
   <div class="totals">
+    ${discountAmount > 0 ? `<div class="row"><span>Items total</span><span>₹${rawSubtotal.toLocaleString('en-IN')}</span></div>
+    <div class="row" style="color:#047857;"><span>${couponLabel}</span><span>−₹${discountAmount.toLocaleString('en-IN')}</span></div>` : ''}
     <div class="row"><span>Taxable value</span><span>₹${taxableValue.toLocaleString('en-IN')}</span></div>
     <div class="row"><span>Shipping</span><span>₹${shippingFee.toLocaleString('en-IN')}</span></div>
     <div class="row"><span>CGST @ 9%</span><span>₹${cgst.toLocaleString('en-IN')}</span></div>
@@ -635,6 +646,10 @@ export async function generateInvoicePdfBuffer(order: InvoiceOrderData): Promise
 
   // Summary Calculations
   const calcSubtotal = Number(order.subtotal) || subtotal
+  const rawItemsTotal = Number(order.raw_subtotal) || subtotal
+  const inferredPdfDiscount = rawItemsTotal > calcSubtotal + 0.01 ? Math.round((rawItemsTotal - calcSubtotal) * 100) / 100 : 0
+  const discountAmount = Math.max(0, Number(order.discount_amount) || inferredPdfDiscount)
+  const pdfCouponLabel = order.coupon_code ? `Coupon (${order.coupon_code})` : 'Coupon discount'
   const shippingFee = Number(order.shipping_fee) || 0
   const taxableValue = Math.round((calcSubtotal / 1.18) * 100) / 100
   const totalGst = Math.round((calcSubtotal - taxableValue) * 100) / 100
@@ -645,13 +660,17 @@ export async function generateInvoicePdfBuffer(order: InvoiceOrderData): Promise
   const sumX = rightX - 190
   y -= 22
 
-  function drawSumRow(label: string, valStr: string) {
+  function drawSumRow(label: string, valStr: string, valColor = black) {
     page.drawText(label, { x: sumX, y, size: 9.5, font: fontRegular, color: gray })
     const valW = fontRegular.widthOfTextAtSize(valStr, 9.5)
-    page.drawText(valStr, { x: rightX - valW, y, size: 9.5, font: fontRegular, color: black })
+    page.drawText(valStr, { x: rightX - valW, y, size: 9.5, font: fontRegular, color: valColor })
     y -= 15
   }
 
+  if (discountAmount > 0) {
+    drawSumRow('Items total', `Rs. ${rawItemsTotal.toLocaleString('en-IN')}`)
+    drawSumRow(pdfCouponLabel, `-Rs. ${discountAmount.toLocaleString('en-IN')}`, rgb(0.02, 0.47, 0.34))
+  }
   drawSumRow('Taxable value', `Rs. ${taxableValue.toLocaleString('en-IN')}`)
   drawSumRow('Shipping', shippingFee === 0 ? 'Rs. 0' : `Rs. ${shippingFee.toLocaleString('en-IN')}`)
   drawSumRow('CGST @ 9%', `Rs. ${cgst.toLocaleString('en-IN')}`)
