@@ -228,9 +228,9 @@ export default function ContactPage() {
                         Address
                       </span>
                       <address className="not-italic text-sm text-neutral-700 mt-0.5 leading-relaxed">
-                        B12H AVM Asta, Ottagapalayam,
+                        12th floor, B12H, AVM ASTA, ARCOT ROAD, VADAPALANI, 
                         <br />
-                        Vadapalani, Chennai 600026
+                        AV MEIYAPPAN SALAI, CHENNAI 600026 TAMILNADU INDIA
                       </address>
                     </div>
                   </div>
