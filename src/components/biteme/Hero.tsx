@@ -123,7 +123,7 @@ export default function Hero() {
           trackViewItem(found)
         }
       })
-      .catch(() => { })
+      .catch(() => {})
 
     return () => {
       active = false
@@ -159,6 +159,7 @@ export default function Hero() {
 
   return (
     <section
+      id="biteme-hero-section"
       aria-labelledby="biteme-hero-title"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -179,18 +180,20 @@ export default function Hero() {
             height={1191}
             decoding="async"
             draggable={false}
-            className={`w-full h-full object-contain scale-[0.94] lg:scale-[0.95] transition-opacity duration-[1600ms] ease-out ${entered ? 'opacity-85 lg:opacity-100' : 'opacity-0'
-              }`}
+            className={`w-full h-full object-contain scale-[0.94] lg:scale-[0.95] transition-opacity duration-[1600ms] ease-out ${
+              entered ? 'opacity-85 lg:opacity-100' : 'opacity-0'
+            }`}
           />
         </div>
 
         {/* Layer 2: Aligned max-w-[1583px] Text & Buttons Container (Step 3: slow fade-rise) */}
         <div className="relative z-20 w-full max-w-[1583px] mx-auto px-4 sm:px-6 lg:px-0 lg:h-full flex items-center pointer-events-none">
           <div
-            className={`pointer-events-auto w-full lg:w-[36%] lg:max-w-[490px] lg:mt-[6%] flex flex-col items-start gap-5 will-change-transform transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[1100ms] ${entered
-              ? 'opacity-100 translate-y-0'
-              : 'opacity-0 translate-y-6'
-              }`}
+            className={`pointer-events-auto w-full lg:w-[36%] lg:max-w-[490px] lg:mt-[6%] flex flex-col items-start gap-5 will-change-transform transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[1100ms] ${
+              entered
+                ? 'opacity-100 translate-y-0'
+                : 'opacity-0 translate-y-6'
+            }`}
           >
             <h1 id="biteme-hero-title" className="sr-only">
               BITE ME. — CHEM BROS Valentine&apos;s Edition Extrait de Parfum
@@ -208,7 +211,7 @@ export default function Hero() {
               />
 
               <p
-                className="w-full max-w-[28rem] text-black font-normal font-['Inter',sans-serif] leading-[1.5] [text-wrap:pretty]"
+                className="w-full max-w-[28rem] text-black font-normal font-['Montserrat',sans-serif] leading-[1.5] [text-wrap:pretty]"
                 style={{
                   fontSize: 'clamp(0.92rem, 0.72rem + 0.45vw, 1.15rem)',
                 }}
@@ -246,10 +249,11 @@ export default function Hero() {
             {actionNotice && (
               <div
                 role="status"
-                className={`max-w-[30rem] rounded-2xl px-4 py-2.5 border flex items-start gap-2.5 text-sm leading-snug backdrop-blur-xs ${actionNotice.type === 'success'
-                  ? 'bg-emerald-50/95 border-emerald-700/30 text-emerald-950'
-                  : 'bg-neutral-50/95 border-[#2D2D2D]/25 text-[#2D2D2D]'
-                  }`}
+                className={`max-w-[30rem] rounded-2xl px-4 py-2.5 border flex items-start gap-2.5 text-sm leading-snug backdrop-blur-xs ${
+                  actionNotice.type === 'success'
+                    ? 'bg-emerald-50/95 border-emerald-700/30 text-emerald-950'
+                    : 'bg-neutral-50/95 border-[#2D2D2D]/25 text-[#2D2D2D]'
+                }`}
               >
                 {actionNotice.type === 'success' ? (
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" aria-hidden="true" />
@@ -278,20 +282,29 @@ export default function Hero() {
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-full object-contain object-right-bottom block will-change-transform transition-all duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${entered
-                ? 'opacity-100 translate-x-0 scale-100'
-                : 'opacity-0 translate-x-10 scale-[0.98]'
-                }`}
+              className={`w-full h-full object-contain object-right-bottom block will-change-transform transition-all duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                entered
+                  ? 'opacity-100 translate-x-0 scale-100'
+                  : 'opacity-0 translate-x-10 scale-[0.98]'
+              }`}
             />
           </div>
 
-          {/* Parallax wrapper for Bottle */}
+          {/* Static non-parallaxed anchor used by FullPage single-bottle GSAP flight */}
+          <div
+            id="biteme-hero-bottle-slot"
+            aria-hidden="true"
+            className="absolute left-[37%] top-[28%] w-[27%] h-auto aspect-[532/590] pointer-events-none"
+          />
+
+          {/* Mobile/tablet only (< 1024px). On desktop, FullPage renders ONE single bottle for all 3 stages */}
           <div
             ref={bottleParallaxRef}
-            className="absolute left-[37%] top-[28%] w-[27%] h-auto aspect-[532/590] will-change-transform origin-bottom"
+            className="lg:hidden absolute left-[37%] top-[28%] w-[27%] h-auto aspect-[532/590] will-change-transform origin-bottom"
           >
             {/* Step 2: Bottle descends gently from the top and settles */}
             <img
+              id="biteme-hero-bottle"
               src="/assets/biteme/bottle_webp.webp"
               alt="CHEM BROS BITE ME. faceted ruby heart perfume bottle"
               width={532}
@@ -299,12 +312,38 @@ export default function Hero() {
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-full origin-bottom object-contain drop-shadow-[0_18px_32px_rgba(30,4,8,0.28)] will-change-transform transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[600ms] ${entered
-                ? 'opacity-100 translate-y-0 rotate-[2deg]'
-                : 'opacity-0 -translate-y-20 -rotate-[4deg]'
-                }`}
+              className={`w-full h-full origin-bottom object-contain drop-shadow-[0_18px_32px_rgba(30,4,8,0.28)] will-change-transform transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[600ms] ${
+                entered
+                  ? 'opacity-100 translate-y-0 rotate-[2deg]'
+                  : 'opacity-0 -translate-y-20 -rotate-[4deg]'
+              }`}
             />
           </div>
+        </div>
+
+        {/* Layer 4: Smooth Bottom White Fade + Subtle Progressive Blur */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-28 sm:h-36 lg:h-44 z-30"
+        >
+          {/* Soft masked blur to dissolve the hard cut edge of the branch */}
+          <div
+            className="absolute inset-0 backdrop-blur-[6px]"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, black 75%, black 100%)',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, black 75%, black 100%)',
+            }}
+          />
+          {/* Smooth multi-stop white gradient melt */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 38%, rgba(255,255,255,0.75) 72%, rgba(255,255,255,0.96) 90%, #FFFFFF 100%)',
+            }}
+          />
         </div>
       </div>
     </section>
