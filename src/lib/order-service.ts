@@ -288,15 +288,19 @@ export async function persistPaidOrder(payload: PendingOrderPayload): Promise<Pe
     console.warn('Order placed email dispatch note:', emailErr)
   }
 
+  const hasPreOrder = (payload.items || []).some((it: any) => {
+    const cat = String(it?.category || '').trim().toLowerCase()
+    return cat === 'pre-order' || cat === 'preorder' || cat === 'pre-book' || cat === 'prebook'
+  })
   const couponAuditNote =
     payload.coupon_code && Number(payload.discount_amount) > 0
       ? ` Coupon ${payload.coupon_code} (-₹${Number(payload.discount_amount).toLocaleString('en-IN')}).`
       : ''
 
   await recordAuditLog({
-    action: 'ORDER_PAID_CONFIRMED',
+    action: hasPreOrder ? 'ORDER_PREBOOK_CONFIRMED' : 'ORDER_PAID_CONFIRMED',
     category: 'ORDER',
-    details: `Order #${payload.order_number} confirmed (₹${Number(payload.total_amount).toLocaleString('en-IN')}) for ${payload.customer_name || payload.customer_email}.${couponAuditNote}`,
+    details: `${hasPreOrder ? '[PRE-BOOK] ' : ''}Order #${payload.order_number} confirmed (₹${Number(payload.total_amount).toLocaleString('en-IN')}) for ${payload.customer_name || payload.customer_email}.${couponAuditNote}`,
     user_email: payload.customer_email,
     status: 'SUCCESS',
   })

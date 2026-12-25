@@ -15,7 +15,7 @@ import discoveryRaw from '../assets/bg/archiveimg.webp'
 import { CleanProductImage } from '../lib/image-cleaner'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
 import { trackViewItemList } from '../lib/analytics'
-import { isDiscoveryArchiveBase, isDiscoveryArchiveOption, isHiddenArchiveOption, isPouchProduct } from '../lib/product-options'
+import { isDiscoveryArchiveBase, isDiscoveryArchiveOption, isHiddenFromMainCatalog, isPouchProduct } from '../lib/product-options'
 
 const getFragranceBottleFallback = (prod: Product): string => {
   const s = (prod.slug || '').toLowerCase()
@@ -36,7 +36,7 @@ export default function Fragrances() {
   const [loading, setLoading] = useState(initialProducts.length === 0)
   const trackedListRef = useRef(false)
 
-  const catalogProducts = products.filter((item) => !isHiddenArchiveOption(item))
+  const catalogProducts = products.filter((item) => !isHiddenFromMainCatalog(item))
 
   useEffect(() => {
     if (!trackedListRef.current && catalogProducts.length > 0) {

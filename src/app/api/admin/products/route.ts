@@ -103,6 +103,12 @@ export async function POST(req: Request) {
     }
 
     if (error) {
+      if ((error as any).code === '23505' || String(error.message || '').includes('products_slug_key')) {
+        return NextResponse.json(
+          { detail: `Another product already uses the URL slug "${insertPayload.slug || ''}". Please choose a unique slug.` },
+          { status: 409 }
+        )
+      }
       console.error('Create product error:', error)
       return NextResponse.json({ detail: error.message }, { status: 500 })
     }

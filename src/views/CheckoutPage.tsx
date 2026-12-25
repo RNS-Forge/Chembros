@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { usePlatformSettings } from '../context/PlatformSettingsContext'
 import { createOrderApi, verifyOrderPaymentApi, updateProfileApi, validateCouponApi } from '../services/api'
 import { evaluateCoupon, getCouponOffersPreview, type CouponEvaluationResult } from '../lib/coupon-engine'
+import { isPreOrderProduct } from '../lib/product-options'
 import { trackBeginCheckout, trackAddShippingInfo, trackAddPaymentInfo } from '../lib/analytics'
 import {
   Lock,
@@ -279,6 +280,7 @@ export default function CheckoutPage() {
 
   // Guest checkout permission enforcement
   const allowGuestCheckout = settings.allow_guest_checkout !== false
+  const hasPreOrderItem = items.some((i) => isPreOrderProduct(i.product))
 
   const [simulationModal, setSimulationModal] = useState<{
     orderNumber: string
@@ -985,6 +987,19 @@ export default function CheckoutPage() {
                       </div>
                     </div>
 
+                    {/* Notice: Pre-Book Item Full Payment */}
+                    {hasPreOrderItem && (
+                      <div className="p-4 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-950 space-y-1">
+                        <div className="flex items-center gap-2 font-semibold text-xs text-rose-900 tracking-wider font-mono">
+                          <Sparkles className="w-4 h-4 text-rose-700 shrink-0" />
+                          <span>PRE-BOOKING ORDER · FULL PAYMENT UPFRONT</span>
+                        </div>
+                        <p className="text-[11px] text-rose-900/90 leading-relaxed pl-6">
+                          This order includes a limited-time pre-book item. Full payment is collected now to reserve your piece for priority dispatch once the drop releases.
+                        </p>
+                      </div>
+                    )}
+
                     {/* Notice: No Cancellation & No Refund */}
                     <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-amber-950 space-y-1">
                       <div className="flex items-center gap-2 font-semibold text-xs text-amber-900 tracking-wider font-mono">
@@ -1012,7 +1027,11 @@ export default function CheckoutPage() {
                   ) : (
                     <>
                       <Lock className="w-3.5 h-3.5" />
-                      <span>Pay ₹{finalTotal.toLocaleString('en-IN')} & Confirm Order</span>
+                      <span>
+                        {hasPreOrderItem
+                          ? `Pre-Book & Pay ₹${finalTotal.toLocaleString('en-IN')}`
+                          : `Pay ₹${finalTotal.toLocaleString('en-IN')} & Confirm Order`}
+                      </span>
                     </>
                   )}
                 </button>

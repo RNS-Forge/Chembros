@@ -213,6 +213,7 @@ export default function Hero() {
               }}
             />
             <img
+              id="biteme-hero-bottle-mobile"
               src="/assets/biteme/bottle.png"
               alt="CHEM BROS BITE ME. faceted ruby heart perfume bottle"
               width={543}

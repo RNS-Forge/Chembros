@@ -34,6 +34,7 @@ import { removeBlackBackgroundFromCanvas, CleanProductImage } from '../lib/image
 import {
   EDITION_OPTION_CATEGORY,
   LINKED_STANDALONE_CATEGORY,
+  PREORDER_CATEGORY,
   getProductPlacementMode,
 } from '../lib/product-options'
 import {
@@ -1819,6 +1820,11 @@ export default function AdminPage() {
                                     Linked + Standalone
                                   </span>
                                 )}
+                                {getProductPlacementMode(p) === 'preorder' && (
+                                  <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 text-[9px] font-mono uppercase tracking-wider font-semibold">
+                                    Pre-Order
+                                  </span>
+                                )}
                               </div>
                               <p className="text-[10px] text-neutral-500 uppercase">
                                 {p.subtitle || `${p.concentration} // ${p.volume_ml}ml`}
@@ -2285,7 +2291,18 @@ export default function AdminPage() {
                       filteredOrders.map((o) => (
                         <tr key={o.id} className="hover:bg-[#faf8fd] transition-colors border-b border-neutral-100">
                           <td className="py-4 px-5 font-mono font-bold text-sm text-black whitespace-nowrap">
-                            #{o.order_number}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span>#{o.order_number}</span>
+                              {Array.isArray(o.items) &&
+                                o.items.some((it: any) => {
+                                  const cat = String(it?.category || '').trim().toLowerCase()
+                                  return cat === 'pre-order' || cat === 'preorder' || cat === 'pre-book' || cat === 'prebook'
+                                }) && (
+                                  <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 text-[9px] font-mono uppercase tracking-wider font-semibold">
+                                    Pre-Book
+                                  </span>
+                                )}
+                            </div>
                           </td>
                           <td className="py-4 px-5 text-xs text-neutral-600 whitespace-nowrap">
                             <span className="font-medium text-neutral-800 block">
@@ -4778,7 +4795,8 @@ export default function AdminPage() {
                                     ...prev,
                                     category:
                                       prev.category === EDITION_OPTION_CATEGORY ||
-                                      prev.category === LINKED_STANDALONE_CATEGORY
+                                      prev.category === LINKED_STANDALONE_CATEGORY ||
+                                      prev.category === PREORDER_CATEGORY
                                         ? 'Extrait de Parfum'
                                         : prev.category,
                                     is_archive: isBaseSlug ? prev.is_archive : false,
@@ -4838,7 +4856,29 @@ export default function AdminPage() {
                             >
                               Linked + Standalone
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProductForm((prev) => ({
+                                  ...prev,
+                                  category: PREORDER_CATEGORY,
+                                  is_archive: false,
+                                }))
+                              }
+                              className={`px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-wider cursor-pointer border transition-colors ${
+                                placementMode === 'preorder'
+                                  ? 'bg-rose-700 text-white border-rose-700'
+                                  : 'bg-white text-rose-800 border-rose-300 hover:border-rose-700'
+                              }`}
+                            >
+                              Pre-Order
+                            </button>
                           </div>
+                          {placementMode === 'preorder' && (
+                            <p className="text-[10px] text-rose-900 bg-rose-50/90 rounded-xl px-3 py-2 border border-rose-200">
+                              Limited-time <strong>Pre-Book</strong> release (full payment collected upfront). Hidden from the main catalog grids; accessible via <strong>/bite-me</strong> and its own product detail page (<strong>/fragrances/slug</strong>).
+                            </p>
+                          )}
                           {placementMode === 'linked' && (
                             <p className="text-[10px] text-amber-900 bg-amber-50/80 rounded-xl px-3 py-2 border border-amber-200">
                               Linked inside <strong>The Discovery Archive</strong> under &ldquo;Choose Your Option&rdquo;. Hidden from the main shop grid and sitemap.
@@ -4935,6 +4975,24 @@ export default function AdminPage() {
                       className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-700 uppercase tracking-wider mb-1">
+                    URL Slug (Unique)
+                  </label>
+                  <input
+                    type="text"
+                    value={productForm.slug}
+                    onChange={(e) =>
+                      setProductForm({
+                        ...productForm,
+                        slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+/, ''),
+                      })
+                    }
+                    placeholder="Auto-generated from product name if left blank (e.g. bite-me-10ml)"
+                    className="w-full px-4 py-2 bg-neutral-50 border border-neutral-300 rounded-xl font-mono text-[11px]"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">

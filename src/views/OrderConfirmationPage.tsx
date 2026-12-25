@@ -87,6 +87,12 @@ export default function OrderConfirmationPage() {
   }, [orderNumber])
 
   const isPaid = order?.payment_status === 'PAID'
+  const hasPreOrderItem = Boolean(
+    order?.items?.some((it: any) => {
+      const cat = String(it?.category || '').trim().toLowerCase()
+      return cat === 'pre-order' || cat === 'preorder' || cat === 'pre-book' || cat === 'prebook'
+    })
+  )
 
   useEffect(() => {
     if (!order || order.payment_status !== 'PAID') return
@@ -122,10 +128,10 @@ export default function OrderConfirmationPage() {
 
           <div>
             <span className="text-[10px] font-mono tracking-[0.25em] uppercase text-neutral-400 block mb-1">
-              {!order ? 'ORDER LOOKUP' : isPaid ? 'PAYMENT VERIFIED' : 'PAYMENT PENDING'}
+              {!order ? 'ORDER LOOKUP' : isPaid ? (hasPreOrderItem ? 'PRE-BOOKING VERIFIED' : 'PAYMENT VERIFIED') : 'PAYMENT PENDING'}
             </span>
             <h1 className="text-2xl sm:text-4xl font-normal font-['Montserrat',sans-serif] uppercase tracking-wide text-black">
-              {!orderNumber ? 'Track Your Order' : !order ? 'Order not found' : isPaid ? 'Order Confirmed' : 'Payment not completed'}
+              {!orderNumber ? 'Track Your Order' : !order ? 'Order not found' : isPaid ? (hasPreOrderItem ? 'Pre-Book Confirmed' : 'Order Confirmed') : 'Payment not completed'}
             </h1>
             <p className="text-xs sm:text-sm text-neutral-600 mt-2 font-sans leading-relaxed">
               {isPaid ? (

@@ -9,6 +9,7 @@ import Hero from './Hero'
 import { useCart } from '../../context/CartContext'
 import { getProductsApi } from '../../services/api'
 import { trackViewItem } from '../../lib/analytics'
+import { isPreOrderProduct } from '../../lib/product-options'
 import type { Product } from '../../types'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -58,6 +59,7 @@ export default function FullPage() {
   const mobileSnake4Ref = useRef<HTMLImageElement | null>(null)
 
   const [biteMeProduct, setBiteMeProduct] = useState<Product | null>(null)
+  const [travelProduct, setTravelProduct] = useState<Product | null>(null)
   const [timeLeft, setTimeLeft] = useState(getTimeLeft)
   const [actionNotice, setActionNotice] = useState<{
     type: 'success' | 'info'
@@ -76,14 +78,39 @@ export default function FullPage() {
     getProductsApi()
       .then((products) => {
         if (!active || !Array.isArray(products)) return
-        const found = products.find(
-          (p) =>
-            p.slug?.toLowerCase() === 'bite-me' ||
-            p.name?.toLowerCase().includes('bite me')
-        )
-        if (found) {
-          setBiteMeProduct(found)
-          trackViewItem(found)
+
+        const isTravelMatch = (p: Product) => {
+          const slug = (p.slug || '').toLowerCase()
+          const name = (p.name || '').toLowerCase()
+          return (
+            slug === 'bite-me-10ml' ||
+            slug === 'bite-me-travel' ||
+            slug === 'bite-me-molecule-x' ||
+            (isPreOrderProduct(p) &&
+              (Number(p.volume_ml) === 10 || name.includes('10ml') || name.includes('10 ml') || name.includes('travel')))
+          )
+        }
+
+        const isFlagshipMatch = (p: Product) => {
+          const slug = (p.slug || '').toLowerCase()
+          const name = (p.name || '').toLowerCase()
+          if (isTravelMatch(p)) return false
+          return (
+            slug === 'bite-me' ||
+            slug === 'bite-me-50ml' ||
+            name.includes('bite me')
+          )
+        }
+
+        const found50 = products.find(isFlagshipMatch) || null
+        const found10 = products.find(isTravelMatch) || null
+
+        if (found50) {
+          setBiteMeProduct(found50)
+          trackViewItem(found50)
+        }
+        if (found10) {
+          setTravelProduct(found10)
         }
       })
       .catch(() => {})
@@ -192,21 +219,253 @@ export default function FullPage() {
     return () => ctx.revert()
   }, [])
 
-  const handlePreBook = (label = 'BITE ME.') => {
-    if (!biteMeProduct) {
+  // ── Smooth Hero Bottle -> "Built To Leave A Mark." Banner Flight (Desktop + Mobile) ──
+  // Uses exact invariant bounding centers + visibility swap (0ms — never shows 2 bottles!)
+  // pointer-events: none + touch-action: none so touch scrolling on mobile is 100% uninterrupted.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReduced) return
+
+    const heroSection = document.getElementById('biteme-hero-section')
+    if (!heroSection) return
+
+    const stale = document.getElementById('biteme-hero-to-banner-bottle')
+    if (stale) stale.remove()
+
+    const flyer = document.createElement('div')
+    flyer.id = 'biteme-hero-to-banner-bottle'
+    flyer.setAttribute('aria-hidden', 'true')
+    flyer.style.position = 'fixed'
+    flyer.style.top = '0px'
+    flyer.style.left = '0px'
+    flyer.style.zIndex = '60'
+    flyer.style.pointerEvents = 'none'
+    flyer.style.touchAction = 'none'
+    flyer.style.transformOrigin = '50% 50%'
+    flyer.style.willChange = 'transform, opacity'
+    flyer.style.opacity = '0'
+
+    const flyerImg = document.createElement('img')
+    flyerImg.src = ASSETS.bannerBottle
+    flyerImg.alt = ''
+    flyerImg.draggable = false
+    flyerImg.decoding = 'async'
+    flyerImg.style.width = '100%'
+    flyerImg.style.height = '100%'
+    flyerImg.style.objectFit = 'contain'
+    flyerImg.style.display = 'block'
+    flyerImg.style.pointerEvents = 'none'
+    flyer.appendChild(flyerImg)
+    document.body.appendChild(flyer)
+
+    const easeInOut = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+
+    const getElements = () => {
+      const isDesktop = window.innerWidth >= 1024
+      return {
+        isDesktop,
+        startEl: document.getElementById(
+          isDesktop ? 'biteme-hero-bottle' : 'biteme-hero-bottle-mobile'
+        ) as HTMLImageElement | null,
+        endEl: document.getElementById(
+          isDesktop ? 'biteme-banner-bottle-desktop' : 'biteme-banner-bottle-mobile'
+        ) as HTMLImageElement | null,
+        endStage: document.getElementById(
+          isDesktop ? 'biteme-banner-stage-desktop' : 'biteme-banner-stage-mobile'
+        ),
+        otherStart: document.getElementById(
+          isDesktop ? 'biteme-hero-bottle-mobile' : 'biteme-hero-bottle'
+        ) as HTMLImageElement | null,
+        otherEnd: document.getElementById(
+          isDesktop ? 'biteme-banner-bottle-mobile' : 'biteme-banner-bottle-desktop'
+        ) as HTMLImageElement | null,
+      }
+    }
+
+    // Damped progress so mouse wheel, Lenis, and mobile touch momentum all stay ultra-smooth
+    let smoothedP = -1
+    let lastIsDesktop = window.innerWidth >= 1024
+
+    const restoreAll = () => {
+      ;[
+        'biteme-hero-bottle',
+        'biteme-hero-bottle-mobile',
+        'biteme-banner-bottle-desktop',
+        'biteme-banner-bottle-mobile',
+      ].forEach((id) => {
+        const el = document.getElementById(id)
+        if (el) el.style.visibility = ''
+      })
+    }
+
+    const renderFrame = () => {
+      const { isDesktop, startEl, endEl, endStage, otherStart, otherEnd } = getElements()
+      if (isDesktop !== lastIsDesktop) {
+        lastIsDesktop = isDesktop
+        smoothedP = -1
+        restoreAll()
+      }
+      if (!startEl || !endEl || !endStage) {
+        flyer.style.opacity = '0'
+        return
+      }
+      if (otherStart) otherStart.style.visibility = ''
+      if (otherEnd) otherEnd.style.visibility = ''
+
+      const vh = window.innerHeight
+      const heroRect = heroSection.getBoundingClientRect()
+      const stageRect = endStage.getBoundingClientRect()
+
+      // Start immediately as hero leaves top; finish when banner center sits comfortably in view
+      const scrolled = Math.max(0, -heroRect.top)
+      const targetCenterY = isDesktop ? vh * 0.5 : vh * 0.55
+      const stageCenterFromDoc = stageRect.top + scrolled + stageRect.height / 2
+      const totalDist = Math.max(120, stageCenterFromDoc - targetCenterY)
+      const rawP = Math.min(1, Math.max(0, scrolled / totalDist))
+
+      if (smoothedP < 0) {
+        smoothedP = rawP
+      } else {
+        // Tight damped follow: silky glide, never fights or lags behind touch scrolling
+        smoothedP += (rawP - smoothedP) * (isDesktop ? 0.18 : 0.28)
+        if (Math.abs(rawP - smoothedP) < 0.001) smoothedP = rawP
+      }
+
+      const p = smoothedP
+
+      // Resting at Hero (zero duplicate)
+      if (p <= 0.004) {
+        flyer.style.opacity = '0'
+        startEl.style.visibility = ''
+        endEl.style.visibility = ''
+        return
+      }
+
+      // Landed cleanly inside "Built To Leave A Mark." banner (zero duplicate)
+      if (p >= 0.996) {
+        flyer.style.opacity = '0'
+        startEl.style.visibility = 'hidden'
+        endEl.style.visibility = ''
+        return
+      }
+
+      // Active straight vertical flight with subtle tilt & mid-air lift
+      startEl.style.visibility = 'hidden'
+      endEl.style.visibility = 'hidden'
+
+      const sRect = startEl.getBoundingClientRect()
+      const eRect = endEl.getBoundingClientRect()
+
+      // Rotation-invariant visual centers of both bottles
+      const sCx = sRect.left + sRect.width / 2
+      const sCy = sRect.top + sRect.height / 2
+      const eCx = eRect.left + eRect.width / 2
+      const eCy = eRect.top + eRect.height / 2
+
+      // True un-rotated dimensions so scale & aspect match identically at takeoff & landing
+      const sW = startEl.offsetWidth || sRect.width
+      const sH = startEl.offsetHeight || sRect.height
+      const eW = endEl.offsetWidth || eRect.width
+      const eH = endEl.offsetHeight || eRect.height
+
+      const e = easeInOut(p)
+      const lift = Math.sin(p * Math.PI)
+
+      const cx = sCx + (eCx - sCx) * e
+      const cy = sCy + (eCy - sCy) * e
+      const w = sW + (eW - sW) * e
+      const h = sH + (eH - sH) * e
+
+      const startRot = isDesktop ? 10.36 : 0
+      const endRot = isDesktop ? -12.35 : -9
+      const rotation = startRot + (endRot - startRot) * e + lift * -2.5
+      const scale = 1 + lift * (isDesktop ? 0.05 : 0.04)
+
+      const blur = 20 + lift * 20
+      const sy = 16 + lift * 16
+      flyerImg.style.filter = `drop-shadow(0 ${sy.toFixed(1)}px ${blur.toFixed(1)}px rgba(0, 0, 0, ${(0.45 + lift * 0.18).toFixed(2)}))`
+
+      flyer.style.opacity = '1'
+      flyer.style.width = `${w.toFixed(2)}px`
+      flyer.style.height = `${h.toFixed(2)}px`
+      flyer.style.transform = `translate3d(${(cx - w / 2).toFixed(2)}px, ${(cy - h / 2).toFixed(2)}px, 0) rotate(${rotation.toFixed(2)}deg) scale(${scale.toFixed(4)})`
+    }
+
+    // Passive resize listeners — never block native touch scrolling
+    const onResize = () => {
+      ScrollTrigger.refresh()
+      smoothedP = -1
+    }
+    window.addEventListener('resize', onResize, { passive: true })
+    window.addEventListener('orientationchange', onResize, { passive: true })
+    gsap.ticker.add(renderFrame)
+
+    renderFrame()
+
+    return () => {
+      gsap.ticker.remove(renderFrame)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('orientationchange', onResize)
+      flyer.remove()
+      restoreAll()
+    }
+  }, [])
+
+  const handlePreBook = (product: Product | null, label: string) => {
+    if (!product) {
       setActionNotice({
         type: 'info',
-        text: `Limited Edition — ${label} pre-booking opens January 1st (only 500 pieces left).`,
+        text: `Limited Edition — ${label} will open for pre-booking once added in the catalog.`,
       })
       return
     }
-    addToCart(biteMeProduct, 1, false)
+    if (Number(product.stock ?? 0) <= 0) {
+      setActionNotice({
+        type: 'info',
+        text: `${product.name} is currently sold out.`,
+      })
+      return
+    }
+    addToCart(product, 1, false)
     setActionNotice({
       type: 'success',
-      text: `${biteMeProduct.name} added for pre-booking. Redirecting to checkout...`,
+      text: `${product.name} added for pre-booking. Redirecting to checkout...`,
     })
     navigate('/checkout')
   }
+
+  const handleViewProduct = (product: Product | null, label: string) => {
+    if (!product) {
+      setActionNotice({
+        type: 'info',
+        text: `${label} details page will be available once the product is added in Admin Panel.`,
+      })
+      return
+    }
+    const target = product.slug || product.id
+    navigate(`/fragrances/${target}`)
+  }
+
+  const handleScrollToProducts = () => {
+    const el = document.getElementById(
+      typeof window !== 'undefined' && window.innerWidth < 1024
+        ? 'biteme-products-mobile'
+        : 'biteme-products-desktop'
+    )
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  const isFlagshipSoldOut = Boolean(biteMeProduct && Number(biteMeProduct.stock ?? 0) <= 0)
+  const isTravelSoldOut = Boolean(travelProduct && Number(travelProduct.stock ?? 0) <= 0)
+  const flagshipPrice = biteMeProduct?.price
+    ? `₹${biteMeProduct.price.toLocaleString('en-IN')}`
+    : '₹3,999'
+  const travelPrice = travelProduct?.price
+    ? `₹${travelProduct.price.toLocaleString('en-IN')}`
+    : '₹799'
 
   const timerUnits = [
     { value: pad(timeLeft.days), label: 'Days' },
@@ -266,6 +525,7 @@ export default function FullPage() {
         >
           {/* ── TOP BANNER: "Built To Leave A Mark." (1583 × 725 @ left: 168, top: 177) ── */}
           <div
+            id="biteme-banner-stage-desktop"
             className="absolute z-20 overflow-hidden backdrop-blur-md border border-white/10"
             style={{
               left: '8.75%',
@@ -309,6 +569,7 @@ export default function FullPage() {
 
             {/* Layer 3: Banner Ruby Heart Bottle (tilted -12.35deg) */}
             <img
+              id="biteme-banner-bottle-desktop"
               src={ASSETS.bannerBottle}
               alt="BITE ME. ruby heart bottle"
               width={439}
@@ -444,6 +705,7 @@ export default function FullPage() {
 
           {/* ── LEFT PRODUCT COPY, PRICE & PRIMARY CTA ── */}
           <div
+            id="biteme-products-desktop"
             className="absolute z-30 flex flex-col justify-between items-start"
             style={{
               left: '8.75%',
@@ -479,7 +741,7 @@ export default function FullPage() {
                   className="text-white font-semibold font-['Montserrat',sans-serif] tabular-nums leading-none"
                   style={{ fontSize: '1.55cqw' }}
                 >
-                  ₹3,999
+                  {flagshipPrice}
                 </span>
               </div>
 
@@ -491,26 +753,42 @@ export default function FullPage() {
               </p>
             </div>
 
-            <div className="w-full flex items-center justify-between pt-[0.9cqw] border-t border-white/10">
+            <div className="w-full flex items-center justify-between gap-[0.8cqw] pt-[0.9cqw] border-t border-white/10">
               <span
-                className="text-white/50 font-normal font-['Montserrat',sans-serif]"
+                className="text-white/50 font-normal font-['Montserrat',sans-serif] truncate"
                 style={{ fontSize: '0.76cqw' }}
               >
                 Numbered collector bottle · Priority dispatch
               </span>
-              <button
-                type="button"
-                onClick={() => handlePreBook('BITE ME. (50 ml)')}
-                className="bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
-                style={{
-                  width: '13.5cqw',
-                  height: '2.9cqw',
-                  borderRadius: '1cqw',
-                  fontSize: '0.88cqw',
-                }}
-              >
-                Pre-book Now
-              </button>
+              <div className="flex items-center gap-[0.6cqw] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleViewProduct(biteMeProduct, 'BITE ME. (50 ml)')}
+                  className="bg-transparent hover:bg-white/12 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
+                  style={{
+                    width: '6.8cqw',
+                    height: '2.9cqw',
+                    borderRadius: '1cqw',
+                    fontSize: '0.84cqw',
+                  }}
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  disabled={isFlagshipSoldOut}
+                  onClick={() => handlePreBook(biteMeProduct, 'BITE ME. (50 ml)')}
+                  className="bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.35)] disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{
+                    width: '12.5cqw',
+                    height: '2.9cqw',
+                    borderRadius: '1cqw',
+                    fontSize: '0.86cqw',
+                  }}
+                >
+                  {isFlagshipSoldOut ? 'Sold Out' : 'Pre-book Now'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -551,7 +829,7 @@ export default function FullPage() {
                   className="text-white font-semibold font-['Montserrat',sans-serif] tabular-nums leading-none"
                   style={{ fontSize: '1.55cqw' }}
                 >
-                  ₹799
+                  {travelPrice}
                 </span>
               </div>
 
@@ -563,26 +841,42 @@ export default function FullPage() {
               </p>
             </div>
 
-            <div className="w-full flex items-center justify-between pt-[0.9cqw] border-t border-white/10">
+            <div className="w-full flex items-center justify-between gap-[0.7cqw] pt-[0.9cqw] border-t border-white/10">
               <span
-                className="text-white/50 font-normal font-['Montserrat',sans-serif]"
+                className="text-white/50 font-normal font-['Montserrat',sans-serif] truncate"
                 style={{ fontSize: '0.76cqw' }}
               >
                 TSA-friendly 10 ml vial
               </span>
-              <button
-                type="button"
-                onClick={() => handlePreBook('BITE ME. — Molecule X (10 ml)')}
-                className="bg-white/15 hover:bg-white/25 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
-                style={{
-                  width: '12.5cqw',
-                  height: '2.9cqw',
-                  borderRadius: '1cqw',
-                  fontSize: '0.88cqw',
-                }}
-              >
-                Pre-book Now
-              </button>
+              <div className="flex items-center gap-[0.55cqw] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleViewProduct(travelProduct, 'Molecule X (10 ml)')}
+                  className="bg-transparent hover:bg-white/12 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
+                  style={{
+                    width: '6.2cqw',
+                    height: '2.9cqw',
+                    borderRadius: '1cqw',
+                    fontSize: '0.84cqw',
+                  }}
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  disabled={isTravelSoldOut}
+                  onClick={() => handlePreBook(travelProduct, 'BITE ME. — Molecule X (10 ml)')}
+                  className="bg-white/15 hover:bg-white/25 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{
+                    width: '11.5cqw',
+                    height: '2.9cqw',
+                    borderRadius: '1cqw',
+                    fontSize: '0.86cqw',
+                  }}
+                >
+                  {isTravelSoldOut ? 'Sold Out' : 'Pre-book Now'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -668,7 +962,7 @@ export default function FullPage() {
 
                 <button
                   type="button"
-                  onClick={() => handlePreBook('BITE ME.')}
+                  onClick={handleScrollToProducts}
                   className="w-full bg-white/90 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
                   style={{
                     height: '3.05cqw',
@@ -676,7 +970,7 @@ export default function FullPage() {
                     fontSize: '0.938cqw',
                   }}
                 >
-                  Pre-book Now
+                  Choose Edition
                 </button>
               </div>
             </div>
@@ -763,6 +1057,7 @@ export default function FullPage() {
 
         {/* ── MOBILE TOP BANNER ── */}
         <div
+          id="biteme-banner-stage-mobile"
           className="relative z-10 w-full rounded-[28px] sm:rounded-[32px] overflow-hidden backdrop-blur-md border border-white/10 pt-8 sm:pt-10 flex flex-col items-center text-center"
           style={{
             background:
@@ -791,6 +1086,7 @@ export default function FullPage() {
           {/* Edge-to-edge Branch + Bottle slightly raised to sit cleanly on the branch */}
           <div className="relative w-full mt-5 sm:mt-7 flex justify-center items-end overflow-hidden pt-4">
             <img
+              id="biteme-banner-bottle-mobile"
               src={ASSETS.bannerBottle}
               alt="BITE ME. ruby heart bottle"
               className="relative z-[15] w-[50%] max-w-[220px] sm:max-w-[260px] h-auto object-contain mb-[4%] sm:mb-[5%] rotate-[-9deg] drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
@@ -804,7 +1100,7 @@ export default function FullPage() {
         </div>
 
         {/* ── MOBILE PRODUCT CARD 1 (50ml) ── */}
-        <div className="relative z-10 flex flex-col gap-5">
+        <div id="biteme-products-mobile" className="relative z-10 flex flex-col gap-5">
           <div
             className="relative w-full rounded-[28px] sm:rounded-[32px] backdrop-blur-md border border-white/10 py-6 px-6 flex items-center justify-center min-h-[270px]"
             style={{
@@ -818,12 +1114,12 @@ export default function FullPage() {
               className="w-[68%] max-w-[260px] h-auto object-contain rotate-[4.7deg] -my-2 drop-shadow-[0_24px_38px_rgba(0,0,0,0.65)]"
             />
           </div>
-          <div className="space-y-3 px-1">
+          <div className="space-y-3 rounded-[24px] bg-[#140302]/82 backdrop-blur-md border border-white/12 p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
                 Limited Edition · 50 ml
               </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/80 text-[10px] font-medium">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/45 border border-white/20 text-white/90 text-[10px] font-medium">
                 100 already pre-booked
               </span>
             </div>
@@ -832,23 +1128,33 @@ export default function FullPage() {
                 BITE ME.
               </h3>
               <span className="text-white text-xl font-semibold tabular-nums leading-none">
-                ₹3,999
+                {flagshipPrice}
               </span>
             </div>
-            <p className="text-[#D1D0D1]/80 text-sm font-normal leading-relaxed">
+            <p className="text-white/85 text-sm font-normal leading-relaxed">
               25% Extrait de Parfum crafted in Madurai. Dark cherry, crimson rose, and smoked vanilla — 8–12 hours on skin.
             </p>
-            <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span className="text-xs text-white/50">
+            <div className="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-xs text-white/70">
                 Numbered collector bottle · Priority dispatch
               </span>
-              <button
-                type="button"
-                onClick={() => handlePreBook('BITE ME. (50 ml)')}
-                className="w-full sm:w-52 h-12 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-sm font-semibold transition-all cursor-pointer shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
-              >
-                Pre-book Now
-              </button>
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => handleViewProduct(biteMeProduct, 'BITE ME. (50 ml)')}
+                  className="px-5 h-12 rounded-2xl bg-black/45 hover:bg-white/15 active:scale-[0.98] text-white text-sm font-medium border border-white/35 transition-all cursor-pointer shrink-0"
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  disabled={isFlagshipSoldOut}
+                  onClick={() => handlePreBook(biteMeProduct, 'BITE ME. (50 ml)')}
+                  className="flex-1 sm:w-44 h-12 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-sm font-semibold transition-all cursor-pointer shadow-[0_10px_24px_rgba(0,0,0,0.35)] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isFlagshipSoldOut ? 'Sold Out' : 'Pre-book Now'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -868,12 +1174,12 @@ export default function FullPage() {
               className="h-[250px] w-auto object-contain drop-shadow-[0_24px_38px_rgba(0,0,0,0.75)]"
             />
           </div>
-          <div className="space-y-3 px-1">
+          <div className="space-y-3 rounded-[24px] bg-[#140302]/82 backdrop-blur-md border border-white/12 p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
                 Travel Edition · 10 ml
               </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/80 text-[10px] font-medium">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/45 border border-white/20 text-white/90 text-[10px] font-medium">
                 100 already pre-booked
               </span>
             </div>
@@ -882,23 +1188,33 @@ export default function FullPage() {
                 Molecule X
               </h3>
               <span className="text-white text-xl font-semibold tabular-nums leading-none">
-                ₹799
+                {travelPrice}
               </span>
             </div>
-            <p className="text-[#D1D0D1]/80 text-sm font-normal leading-relaxed">
+            <p className="text-white/85 text-sm font-normal leading-relaxed">
               The exact same 25% Extrait concentration in a pocket-sized spray built for nights that run late.
             </p>
-            <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span className="text-xs text-white/50">
+            <div className="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-xs text-white/70">
                 TSA-friendly 10 ml vial
               </span>
-              <button
-                type="button"
-                onClick={() => handlePreBook('BITE ME. — Molecule X (10 ml)')}
-                className="w-full sm:w-52 h-12 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white text-sm font-medium border border-white/30 transition-all cursor-pointer"
-              >
-                Pre-book Now
-              </button>
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => handleViewProduct(travelProduct, 'Molecule X (10 ml)')}
+                  className="px-5 h-12 rounded-2xl bg-black/45 hover:bg-white/15 active:scale-[0.98] text-white text-sm font-medium border border-white/35 transition-all cursor-pointer shrink-0"
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  disabled={isTravelSoldOut}
+                  onClick={() => handlePreBook(travelProduct, 'BITE ME. — Molecule X (10 ml)')}
+                  className="flex-1 sm:w-44 h-12 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white text-sm font-medium border border-white/30 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isTravelSoldOut ? 'Sold Out' : 'Pre-book Now'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -951,10 +1267,10 @@ export default function FullPage() {
 
             <button
               type="button"
-              onClick={() => handlePreBook('BITE ME.')}
+              onClick={handleScrollToProducts}
               className="w-full h-12 sm:h-14 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-sm sm:text-base font-semibold transition-all cursor-pointer shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
             >
-              Pre-book Now
+              Choose Edition
             </button>
           </div>
         </div>

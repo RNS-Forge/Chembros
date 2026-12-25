@@ -7,7 +7,7 @@ import { useCart } from '../context/CartContext'
 import { getProductsApi, getCachedProductsSync } from '../services/api'
 import type { Product } from '../types'
 import { CleanProductImage } from '../lib/image-cleaner'
-import { isDiscoveryArchiveBase, isDiscoveryArchiveOption, isHiddenArchiveOption } from '../lib/product-options'
+import { isDiscoveryArchiveBase, isDiscoveryArchiveOption, isHiddenFromMainCatalog } from '../lib/product-options'
 
 import boyImg from '../assets/bg/productbg.webp'
 import bottle1Raw from '../assets/product/x.webp'
@@ -32,7 +32,7 @@ export default function HomeProduct() {
   // Helper to sort and partition products (excludes hidden edition option SKUs like Urai)
   const resolveProductsState = (list: Product[] | null) => {
     if (!Array.isArray(list) || list.length === 0) return { molecules: [], archive: null }
-    const visible = list.filter((p) => !isHiddenArchiveOption(p))
+    const visible = list.filter((p) => !isHiddenFromMainCatalog(p))
     const molecules = visible.filter((p) => !isDiscoveryArchiveBase(p) && !isDiscoveryArchiveOption(p))
     const archive = visible.find((p) => isDiscoveryArchiveBase(p))
     const sortedMolecules = [...molecules].sort((a, b) => {

@@ -2,21 +2,31 @@ import type { Product } from '@/types'
 
 export const EDITION_OPTION_CATEGORY = 'Edition Option'
 export const LINKED_STANDALONE_CATEGORY = 'Edition Option + Standalone'
+export const PREORDER_CATEGORY = 'Pre-Order'
 
-export type ProductPlacementMode = 'standalone' | 'linked' | 'both'
+export type ProductPlacementMode = 'standalone' | 'linked' | 'both' | 'preorder'
 
 /**
  * Returns the explicit catalog placement mode configured in Admin Panel:
  * - 'standalone': standalone card in catalog only (not linked inside Discovery Archive)
  * - 'linked': linked option inside Discovery Archive only (hidden from catalog & sitemap)
  * - 'both': linked option inside Discovery Archive AND standalone card in catalog & sitemap
+ * - 'preorder': limited-time pre-book product (hidden from main catalog grid, accessible at its own detail page & landing page)
  */
 export function getProductPlacementMode(product?: Partial<Product> | null): ProductPlacementMode {
   if (!product) return 'standalone'
   const cat = (product.category || '').trim().toLowerCase()
+  if (cat === 'pre-order' || cat === 'preorder' || cat === 'pre-book' || cat === 'prebook') return 'preorder'
   if (cat === 'edition option + standalone') return 'both'
   if (cat === 'edition option' || cat === 'bundle option') return 'linked'
   return 'standalone'
+}
+
+/**
+ * True when a product is explicitly marked as a Pre-Order / Pre-Book limited release.
+ */
+export function isPreOrderProduct(product?: Partial<Product> | null): boolean {
+  return getProductPlacementMode(product) === 'preorder'
 }
 
 /**
@@ -39,6 +49,16 @@ export function isDiscoveryArchiveOption(product?: Partial<Product> | null): boo
  */
 export function isHiddenArchiveOption(product?: Partial<Product> | null): boolean {
   return getProductPlacementMode(product) === 'linked'
+}
+
+/**
+ * True when a product should be hidden from the main storefront catalog grids
+ * (homepage FOUR FORMULAS, /fragrances, and regular related products).
+ * Note: Direct links to /fragrances/<slug> still work for both 'linked' and 'preorder'.
+ */
+export function isHiddenFromMainCatalog(product?: Partial<Product> | null): boolean {
+  const mode = getProductPlacementMode(product)
+  return mode === 'linked' || mode === 'preorder'
 }
 
 /**

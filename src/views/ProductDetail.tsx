@@ -20,8 +20,9 @@ import {
   getArchiveOptionPillLabel,
   isDiscoveryArchiveBase,
   isDiscoveryArchiveOption,
-  isHiddenArchiveOption,
+  isHiddenFromMainCatalog,
   isPouchProduct,
+  isPreOrderProduct,
 } from '../lib/product-options'
 
 // Assets - Imported with defensive fallback handling
@@ -337,7 +338,7 @@ export default function ProductDetail() {
             const currentId = String((canonicalProduct || activeDetail).id)
 
             const others = allProducts.filter((p) => {
-              if (isHiddenArchiveOption(p)) return false
+              if (isHiddenFromMainCatalog(p)) return false
               const pSlug = (p.slug || '').toLowerCase()
               const pId = String(p.id)
               return pSlug !== currentSlug && pId !== currentId
@@ -550,6 +551,7 @@ export default function ProductDetail() {
   const lookupName = (displayProduct.name || '').toLowerCase()
   const isOptionSelected = isDiscoveryArchiveOption(displayProduct)
   const isPouchOnly = isPouchProduct(displayProduct)
+  const isPreOrder = isPreOrderProduct(displayProduct)
   const isArchive =
     Boolean(displayProduct.is_archive) ||
     isOptionSelected ||
@@ -661,7 +663,9 @@ export default function ProductDetail() {
                 {/* Top Concentration Tag */}
                 <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 pointer-events-none z-10">
                   <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/95 backdrop-blur-md text-black text-[9px] sm:text-[11px] font-mono uppercase tracking-wider sm:tracking-widest border border-black/10 shadow-xs">
-                    {displayProduct.concentration || (isArchive ? '25% Organic Concentration' : '25% Natural Oil Concentration')}
+                    {isPreOrder
+                      ? `Pre-Book · ${displayProduct.concentration || 'Limited Edition'}`
+                      : displayProduct.concentration || (isArchive ? '25% Organic Concentration' : '25% Natural Oil Concentration')}
                   </span>
                 </div>
 
@@ -760,8 +764,12 @@ export default function ProductDetail() {
 
               {/* Product Header */}
               <div>
-                <span className="text-[10px] sm:text-xs font-mono tracking-[0.2em] uppercase text-black/50 block mb-1 sm:mb-1.5">
-                  {isPouchOnly ? 'FRAGRANCE ACCESSORY' : 'EXTRAIT DE PARFUM'}
+                <span className={`text-[10px] sm:text-xs font-mono tracking-[0.2em] uppercase block mb-1 sm:mb-1.5 ${isPreOrder ? 'text-[#8A111D] font-semibold' : 'text-black/50'}`}>
+                  {isPreOrder
+                    ? 'PRE-BOOKING · LIMITED EDITION'
+                    : isPouchOnly
+                    ? 'FRAGRANCE ACCESSORY'
+                    : 'EXTRAIT DE PARFUM'}
                 </span>
 
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold font-['Montserrat',sans-serif] tracking-tight text-black leading-[1.08] uppercase">
@@ -855,9 +863,13 @@ export default function ProductDetail() {
                   className="w-full sm:flex-1 py-3.5 sm:py-4 px-6 rounded-2xl bg-white border border-black text-black text-[11px] sm:text-xs font-mono uppercase tracking-[0.18em] font-semibold hover:bg-neutral-50 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center shadow-xs disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {Number(displayProduct.stock ?? 0) <= 0
-                    ? 'Out of Stock'
+                    ? isPreOrder
+                      ? 'Sold Out'
+                      : 'Out of Stock'
                     : isAdded
                     ? 'Added to Bag [Confirmed]'
+                    : isPreOrder
+                    ? 'Add to Bag (Pre-Book)'
                     : 'Add to Bag'}
                 </button>
 
@@ -867,17 +879,25 @@ export default function ProductDetail() {
                   onClick={handleBuyNow}
                   className="w-full sm:flex-1 py-3.5 sm:py-4 px-6 rounded-2xl bg-black text-white text-[11px] sm:text-xs font-mono uppercase tracking-[0.18em] font-semibold hover:bg-neutral-800 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center shadow-md disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  {Number(displayProduct.stock ?? 0) <= 0 ? 'Unavailable' : 'Buy Now'}
+                  {Number(displayProduct.stock ?? 0) <= 0
+                    ? 'Unavailable'
+                    : isPreOrder
+                    ? 'Pre-Book Now'
+                    : 'Buy Now'}
                 </button>
               </div>
 
               {/* Trust Badges */}
               <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-neutral-500 uppercase pt-1">
                 <span className="flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5" /> Free Dispatch Across India
+                  <Truck className="w-3.5 h-3.5" /> {isPreOrder ? 'Priority Drop Dispatch' : 'Free Dispatch Across India'}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  {isPouchOnly ? 'Elegant Pouch' : 'Long-lasting Wear Time'}
+                  {isPreOrder
+                    ? 'Full Pre-Payment · Reserved'
+                    : isPouchOnly
+                    ? 'Elegant Pouch'
+                    : 'Long-lasting Wear Time'}
                 </span>
               </div>
             </div>
