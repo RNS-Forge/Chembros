@@ -13,6 +13,8 @@ import { isPreOrderProduct } from '../../lib/product-options'
 import type { Product } from '../../types'
 
 gsap.registerPlugin(ScrollTrigger)
+// Prevent mobile address-bar show/hide from firing ScrollTrigger refreshes & bouncing the page
+ScrollTrigger.config({ ignoreMobileResize: true })
 
 // =========================================================================
 // CENTRALIZED ASSETS — Replace these paths with your exported files
@@ -285,9 +287,12 @@ export default function FullPage() {
       }
     }
 
-    // Damped progress so mouse wheel, Lenis, and mobile touch momentum all stay ultra-smooth
+    // Track last viewport WIDTH so mobile address-bar height changes never reset or bounce scroll
     let smoothedP = -1
     let lastIsDesktop = window.innerWidth >= 1024
+    let lastWidth = window.innerWidth
+    // Lock stable mobile viewport height once per width so URL-bar collapse never shifts totalDist
+    let lockedMobileVh = window.innerHeight
 
     const restoreAll = () => {
       ;[
@@ -306,6 +311,7 @@ export default function FullPage() {
       if (isDesktop !== lastIsDesktop) {
         lastIsDesktop = isDesktop
         smoothedP = -1
+        lockedMobileVh = window.innerHeight
         restoreAll()
       }
       if (!startEl || !endEl || !endStage) {
@@ -315,23 +321,26 @@ export default function FullPage() {
       if (otherStart) otherStart.style.visibility = ''
       if (otherEnd) otherEnd.style.visibility = ''
 
-      const vh = window.innerHeight
+      const vh = isDesktop ? window.innerHeight : lockedMobileVh
       const heroRect = heroSection.getBoundingClientRect()
       const stageRect = endStage.getBoundingClientRect()
 
-      // Start immediately as hero leaves top; finish when banner center sits comfortably in view
+      // Use true document scroll progress across Hero -> Banner so mobile travels evenly scroll-by-scroll
       const scrolled = Math.max(0, -heroRect.top)
-      const targetCenterY = isDesktop ? vh * 0.5 : vh * 0.55
+      const targetCenterY = isDesktop ? vh * 0.5 : vh * 0.48
       const stageCenterFromDoc = stageRect.top + scrolled + stageRect.height / 2
-      const totalDist = Math.max(120, stageCenterFromDoc - targetCenterY)
+      const totalDist = Math.max(isDesktop ? 120 : 280, stageCenterFromDoc - targetCenterY)
       const rawP = Math.min(1, Math.max(0, scrolled / totalDist))
 
       if (smoothedP < 0) {
         smoothedP = rawP
-      } else {
-        // Tight damped follow: silky glide, never fights or lags behind touch scrolling
-        smoothedP += (rawP - smoothedP) * (isDesktop ? 0.18 : 0.28)
+      } else if (isDesktop) {
+        smoothedP += (rawP - smoothedP) * 0.18
         if (Math.abs(rawP - smoothedP) < 0.001) smoothedP = rawP
+      } else {
+        // Mobile: track native thumb scroll tightly & linearly so it glides scroll-by-scroll without jumping
+        smoothedP += (rawP - smoothedP) * 0.35
+        if (Math.abs(rawP - smoothedP) < 0.0008) smoothedP = rawP
       }
 
       const p = smoothedP
@@ -356,7 +365,9 @@ export default function FullPage() {
       startEl.style.visibility = 'hidden'
       endEl.style.visibility = 'hidden'
 
-      const sRect = startEl.getBoundingClientRect()
+      // On mobile, measure the static non-animated parent wrapper so the 4.2s float never causes a takeoff jump
+      const startAnchor = (!isDesktop && startEl.parentElement) ? startEl.parentElement : startEl
+      const sRect = startAnchor.getBoundingClientRect()
       const eRect = endEl.getBoundingClientRect()
 
       // Rotation-invariant visual centers of both bottles
@@ -371,7 +382,8 @@ export default function FullPage() {
       const eW = endEl.offsetWidth || eRect.width
       const eH = endEl.offsetHeight || eRect.height
 
-      const e = easeInOut(p)
+      // Desktop keeps smooth cubic ease; mobile blends 65% linear + 35% ease so every scroll tick moves evenly
+      const e = isDesktop ? easeInOut(p) : p * 0.65 + easeInOut(p) * 0.35
       const lift = Math.sin(p * Math.PI)
 
       const cx = sCx + (eCx - sCx) * e
@@ -379,14 +391,15 @@ export default function FullPage() {
       const w = sW + (eW - sW) * e
       const h = sH + (eH - sH) * e
 
-      const startRot = isDesktop ? 10.36 : 0
+      // Both desktop AND mobile hero bottles rest at +10.36deg (fixes mobile straightening snap!)
+      const startRot = 10.36
       const endRot = isDesktop ? -12.35 : -9
-      const rotation = startRot + (endRot - startRot) * e + lift * -2.5
-      const scale = 1 + lift * (isDesktop ? 0.05 : 0.04)
+      const rotation = startRot + (endRot - startRot) * e + (isDesktop ? lift * -2.5 : 0)
+      const scale = 1 + lift * (isDesktop ? 0.05 : 0.03)
 
-      const blur = 20 + lift * 20
-      const sy = 16 + lift * 16
-      flyerImg.style.filter = `drop-shadow(0 ${sy.toFixed(1)}px ${blur.toFixed(1)}px rgba(0, 0, 0, ${(0.45 + lift * 0.18).toFixed(2)}))`
+      const blur = 20 + lift * (isDesktop ? 20 : 12)
+      const sy = 16 + lift * (isDesktop ? 16 : 10)
+      flyerImg.style.filter = `drop-shadow(0 ${sy.toFixed(1)}px ${blur.toFixed(1)}px rgba(0, 0, 0, ${(0.45 + lift * 0.14).toFixed(2)}))`
 
       flyer.style.opacity = '1'
       flyer.style.width = `${w.toFixed(2)}px`
@@ -394,13 +407,24 @@ export default function FullPage() {
       flyer.style.transform = `translate3d(${(cx - w / 2).toFixed(2)}px, ${(cy - h / 2).toFixed(2)}px, 0) rotate(${rotation.toFixed(2)}deg) scale(${scale.toFixed(4)})`
     }
 
-    // Passive resize listeners — never block native touch scrolling
+    // Ignore height-only mobile address-bar resizes so the page never bounces up and down
     const onResize = () => {
+      const nextWidth = window.innerWidth
+      if (nextWidth >= 1024 || Math.abs(nextWidth - lastWidth) > 2) {
+        lastWidth = nextWidth
+        lockedMobileVh = window.innerHeight
+        ScrollTrigger.refresh()
+        smoothedP = -1
+      }
+    }
+    const onOrientationChange = () => {
+      lastWidth = window.innerWidth
+      lockedMobileVh = window.innerHeight
       ScrollTrigger.refresh()
       smoothedP = -1
     }
     window.addEventListener('resize', onResize, { passive: true })
-    window.addEventListener('orientationchange', onResize, { passive: true })
+    window.addEventListener('orientationchange', onOrientationChange, { passive: true })
     gsap.ticker.add(renderFrame)
 
     renderFrame()
@@ -408,7 +432,7 @@ export default function FullPage() {
     return () => {
       gsap.ticker.remove(renderFrame)
       window.removeEventListener('resize', onResize)
-      window.removeEventListener('orientationchange', onResize)
+      window.removeEventListener('orientationchange', onOrientationChange)
       flyer.remove()
       restoreAll()
     }

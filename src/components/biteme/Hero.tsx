@@ -120,7 +120,7 @@ export default function Hero() {
       aria-labelledby="biteme-hero-title"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full h-[100dvh] min-h-[600px] lg:min-h-[620px] bg-[#1a0204] text-white overflow-x-clip overflow-y-visible flex items-center justify-center z-20"
+      className="relative w-full h-[100svh] lg:h-[100dvh] min-h-[600px] lg:min-h-[620px] bg-[#1a0204] text-white overflow-x-clip overflow-y-visible flex items-center justify-center z-20"
     >
       <style>{`
         @keyframes biteme-orbit-spin {
