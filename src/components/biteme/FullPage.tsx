@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { AlertCircle, ArrowUpRight, CheckCircle2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import Hero from './Hero'
 import { useCart } from '../../context/CartContext'
 import { getProductsApi } from '../../services/api'
@@ -13,34 +13,63 @@ import type { Product } from '../../types'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const SECTION_ASSETS = {
-  petals: '/assets/biteme/section/Gemini_Generated_Image%20(6)%202.png',
-  snakeBranch:
-    '/assets/biteme/section/Golden%20Snake%20and%20Roses%20on%20Mossy%20Branch%20(2)%201.png',
-  cardBottle:
-    '/assets/biteme/section/Glossy%20Ruby%20Heart%20Perfume%20Bottle%202-1.png',
-  giantBottle:
-    '/assets/biteme/section/Glossy%20Ruby%20Heart%20Perfume%20Bottle%202-2.png',
+// =========================================================================
+// CENTRALIZED ASSETS — Replace these paths with your exported files
+// =========================================================================
+const ASSETS = {
+  snakeBgTop: '/assets/biteme/section/rsnake.png',
+  snakeBgBottom: '/assets/biteme/section/lsnake.png',
+  bannerBranch: '/assets/biteme/section/snake.png',
+  bannerPetals: '/assets/biteme/section/peatle.png',
+  bannerBottle: '/assets/biteme/section/bottle.png',
+  cardBottleLeft: '/assets/biteme/section/bottle.png',
+  cardBottleRight: '/assets/biteme/section/bottle1.png',
+  midPetals: '/assets/biteme/section/peatle.png',
 } as const
 
-const DESCRIPTION_COPY =
-  'A limited edition 25% Extrait de Parfum crafted in Madurai. Dark cherry, crushed crimson rose, and smoked vanilla — 8 to 12 hours on skin.'
+const DROP_DATE = new Date('2027-01-01T00:00:00+05:30').getTime()
 
-// Smooth cubic ease-in-out for cushioned takeoff & landing on each scroll leg
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+function getTimeLeft() {
+  const now = Date.now()
+  const diff = Math.max(0, DROP_DATE - now)
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24)
+  const mins = Math.floor((diff / (1000 * 60)) % 60)
+  const secs = Math.floor((diff / 1000) % 60)
+  return { days, hours, mins, secs }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
 
 export default function FullPage() {
   const navigate = useNavigate()
   const { addToCart } = useCart()
-  const showcaseRef = useRef<HTMLDivElement | null>(null)
+
+  // Desktop refs
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const topSnakeRef = useRef<HTMLImageElement | null>(null)
+  const bottomSnakeRef = useRef<HTMLImageElement | null>(null)
+
+  // Mobile refs (4 alternating mirrored snake passes)
+  const mobileSectionRef = useRef<HTMLElement | null>(null)
+  const mobileSnake1Ref = useRef<HTMLImageElement | null>(null)
+  const mobileSnake2Ref = useRef<HTMLImageElement | null>(null)
+  const mobileSnake3Ref = useRef<HTMLImageElement | null>(null)
+  const mobileSnake4Ref = useRef<HTMLImageElement | null>(null)
 
   const [biteMeProduct, setBiteMeProduct] = useState<Product | null>(null)
-  const [isAdded, setIsAdded] = useState(false)
+  const [timeLeft, setTimeLeft] = useState(getTimeLeft)
   const [actionNotice, setActionNotice] = useState<{
     type: 'success' | 'info'
     text: string
   } | null>(null)
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setTimeLeft(getTimeLeft())
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -64,736 +93,890 @@ export default function FullPage() {
     }
   }, [])
 
-  // ── TRUE SINGLE-BOTTLE GSAP Scroll Choreography (Desktop >= 1024px) ──
-  // Renders literally ONE bottle image across all 3 stages:
-  //   Stage 1: Hero (+2deg, subtle mouse parallax + entrance drop)
-  //   Stage 2: "Built To Leave A Mark." banner (-12.35deg)
-  //   Stage 3: Bottom-left black card (0deg, scrolls out naturally with the card)
+  // ── Desktop Scroll-Linked Feathered Snake Mask Reveal (>= 1024px) ──
   useEffect(() => {
     if (typeof window === 'undefined') return
     if (window.innerWidth < 1024) return
+    const section = sectionRef.current
+    const topSnake = topSnakeRef.current
+    const bottomSnake = bottomSnakeRef.current
+    if (!section || !topSnake || !bottomSnake) return
 
-    const heroSection = document.getElementById('biteme-hero-section')
-    const heroSlot = document.getElementById('biteme-hero-bottle-slot')
-    const bannerStage = document.getElementById('biteme-banner-stage')
-    const bannerSlot = document.getElementById('biteme-banner-bottle-slot')
-    const cardStage = document.getElementById('biteme-card-stage')
-    const cardSlot = document.getElementById('biteme-card-bottle-slot')
-
-    if (!heroSection || !heroSlot || !bannerStage || !bannerSlot || !cardStage || !cardSlot) {
-      return
-    }
-
-    const prefersReduced =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    // Remove any stale bottle instance (e.g. Fast Refresh)
-    const stale = document.getElementById('biteme-single-bottle')
-    if (stale) stale.remove()
-
-    const bottle = document.createElement('div')
-    bottle.id = 'biteme-single-bottle'
-    bottle.style.position = 'fixed'
-    bottle.style.top = '0px'
-    bottle.style.left = '0px'
-    bottle.style.zIndex = '60'
-    bottle.style.pointerEvents = 'none'
-    bottle.style.transformOrigin = '50% 50%'
-    bottle.style.willChange = 'transform, opacity'
-    bottle.style.opacity = '0'
-
-    const img = document.createElement('img')
-    img.src = SECTION_ASSETS.cardBottle
-    img.alt = 'CHEM BROS BITE ME. faceted ruby heart perfume bottle'
-    img.draggable = false
-    img.decoding = 'async'
-    img.style.width = '100%'
-    img.style.height = '100%'
-    img.style.objectFit = 'contain'
-    img.style.display = 'block'
-    img.style.willChange = 'filter'
-    bottle.appendChild(img)
-    document.body.appendChild(bottle)
-
-    // Smooth cursor parallax state (active while resting on Hero)
-    const targetMouse = { x: 0, y: 0 }
-    const currentMouse = { x: 0, y: 0 }
-
-    // Smooth entrance drop state (0 -> 1 over ~1.1s on page load)
-    const mountTime = performance.now()
-    const entranceState = { t: prefersReduced ? 1 : 0 }
-
-    // Scroll progress across both legs (0 -> 1)
-    const scrollState = { p1: 0, p2: 0 }
-
-    // Compute exact normalized progress directly from live rects so fast scrolls,
-    // Lenis smooth scroll, and page reloads at mid-scroll are always 100% accurate.
-    const computeProgress = () => {
-      const vh = window.innerHeight
-      const heroRect = heroSection.getBoundingClientRect()
-      const bannerRect = bannerStage.getBoundingClientRect()
-      const cardRect = cardStage.getBoundingClientRect()
-
-      // Leg 1: hero top leaves 0  ->  banner center hits viewport center
-      const l1Start = heroRect.top
-      const l1End = bannerRect.top + bannerRect.height / 2 - vh / 2
-      const l1Span = l1Start - l1End
-      const p1 = l1Span !== 0 ? Math.min(1, Math.max(0, l1Start / l1Span)) : 0
-
-      // Leg 2: banner center hits viewport center  ->  card center hits viewport center
-      const l2Start = bannerRect.top + bannerRect.height / 2 - vh / 2
-      const l2End = cardRect.top + cardRect.height / 2 - vh / 2
-      const l2Span = l2Start - l2End
-      const p2 = l2Span !== 0 ? Math.min(1, Math.max(0, l2Start / l2Span)) : 0
-
-      scrollState.p1 = p1
-      scrollState.p2 = p2
-    }
-
-    const renderBottle = (now?: number) => {
-      if (window.innerWidth < 1024) {
-        bottle.style.opacity = '0'
-        return
+    const ctx = gsap.context(() => {
+      const topState = { p: 0 }
+      const applyTopMask = () => {
+        const v = topState.p * 125
+        const mask = `linear-gradient(155deg, rgba(0,0,0,1) ${Math.max(0, v - 22)}%, rgba(0,0,0,0) ${v}%)`
+        topSnake.style.webkitMaskImage = mask
+        topSnake.style.maskImage = mask
       }
+      applyTopMask()
 
-      computeProgress()
-      const { p1, p2 } = scrollState
+      gsap.to(topState, {
+        p: 1,
+        ease: 'none',
+        onUpdate: applyTopMask,
+        scrollTrigger: {
+          trigger: section,
+          start: 'top 85%',
+          end: '52% center',
+          scrub: 1.2,
+        },
+      })
 
-      // Update entrance drop smoothly once on initial load
-      if (!prefersReduced && entranceState.t < 1 && now !== undefined) {
-        const elapsed = (now - mountTime - 350) / 1100
-        if (elapsed <= 0) {
-          entranceState.t = 0
-        } else if (elapsed >= 1) {
-          entranceState.t = 1
-        } else {
-          entranceState.t = 1 - Math.pow(1 - elapsed, 3)
-        }
+      const bottomState = { p: 0 }
+      const applyBottomMask = () => {
+        const v = bottomState.p * 125
+        const mask = `linear-gradient(245deg, rgba(0,0,0,1) ${Math.max(0, v - 24)}%, rgba(0,0,0,0) ${v}%)`
+        bottomSnake.style.webkitMaskImage = mask
+        bottomSnake.style.maskImage = mask
       }
+      applyBottomMask()
 
-      // Smooth damped mouse parallax (fades out immediately as user scrolls away from Hero)
-      currentMouse.x += (targetMouse.x - currentMouse.x) * 0.08
-      currentMouse.y += (targetMouse.y - currentMouse.y) * 0.08
-      const parallaxWeight = Math.max(0, 1 - p1 * 8)
-      const px = currentMouse.x * 26 * parallaxWeight
-      const py = currentMouse.y * 18 * parallaxWeight
-      const pr = currentMouse.x * 3.5 * parallaxWeight
+      gsap.to(bottomState, {
+        p: 1,
+        ease: 'none',
+        onUpdate: applyBottomMask,
+        scrollTrigger: {
+          trigger: section,
+          start: '54% 80%',
+          end: 'bottom 85%',
+          scrub: 1.2,
+        },
+      })
+    }, sectionRef)
 
-      const isLeg2 = p2 > 0.001
-      const rawP = isLeg2 ? p2 : p1
-      const e = prefersReduced ? rawP : easeInOutCubic(rawP)
-      const lift = prefersReduced ? 0 : Math.sin(rawP * Math.PI)
-
-      const startRect = (isLeg2 ? bannerSlot : heroSlot).getBoundingClientRect()
-      const endRect = (isLeg2 ? cardSlot : bannerSlot).getBoundingClientRect()
-
-      const startCx = startRect.left + startRect.width / 2
-      const startCy = startRect.top + startRect.height / 2
-      const endCx = endRect.left + endRect.width / 2
-      const endCy = endRect.top + endRect.height / 2
-
-      // Gentle choreographed lateral arc mid-flight
-      const arcX = isLeg2 ? lift * -38 : lift * -26
-
-      // Entrance drop offset (only visible while resting in Hero before first scroll)
-      const ent = p1 > 0.02 ? 1 : entranceState.t
-      const dropY = (1 - ent) * -72
-      const dropRot = (1 - ent) * -6
-
-      const cx = startCx + (endCx - startCx) * e + arcX + px
-      const cy = startCy + (endCy - startCy) * e + py + dropY
-
-      const width = startRect.width + (endRect.width - startRect.width) * e
-      const height = startRect.height + (endRect.height - startRect.height) * e
-
-      const startRot = isLeg2 ? -12.35 : 2
-      const endRot = isLeg2 ? 0 : -12.35
-      const rotation =
-        startRot +
-        (endRot - startRot) * e +
-        (isLeg2 ? lift * 4 : lift * -3.5) +
-        pr +
-        dropRot
-
-      const scale = 1 + lift * 0.075
-
-      // Dynamic drop shadow deepens gently as the bottle lifts off the page
-      const shadowBlur = 22 + lift * 26
-      const shadowY = 14 + lift * 20
-      const shadowAlpha = 0.28 + lift * 0.18
-      img.style.filter = `drop-shadow(0 ${shadowY.toFixed(1)}px ${shadowBlur.toFixed(1)}px rgba(24, 3, 7, ${shadowAlpha.toFixed(2)}))`
-
-      bottle.style.opacity = `${Math.max(0, Math.min(1, ent)).toFixed(3)}`
-      bottle.style.width = `${width.toFixed(2)}px`
-      bottle.style.height = `${height.toFixed(2)}px`
-      bottle.style.transform = `translate3d(${(cx - width / 2).toFixed(2)}px, ${(cy - height / 2).toFixed(2)}px, 0) rotate(${rotation.toFixed(2)}deg) scale(${scale.toFixed(4)})`
-    }
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = heroSection.getBoundingClientRect()
-      targetMouse.x = Math.max(-0.5, Math.min(0.5, (e.clientX - rect.left) / rect.width - 0.5))
-      targetMouse.y = Math.max(-0.5, Math.min(0.5, (e.clientY - rect.top) / rect.height - 0.5))
-    }
-    const handleMouseLeave = () => {
-      targetMouse.x = 0
-      targetMouse.y = 0
-    }
-
-    heroSection.addEventListener('mousemove', handleMouseMove)
-    heroSection.addEventListener('mouseleave', handleMouseLeave)
-
-    // Use GSAP ticker for frame-locked smoothness alongside Lenis & ScrollTrigger
-    const tick = () => renderBottle(performance.now())
-    gsap.ticker.add(tick)
-    const handleResize = () => {
-      ScrollTrigger.refresh()
-      renderBottle(performance.now())
-    }
-    window.addEventListener('resize', handleResize)
-
-    renderBottle(performance.now())
-
-    return () => {
-      gsap.ticker.remove(tick)
-      window.removeEventListener('resize', handleResize)
-      heroSection.removeEventListener('mousemove', handleMouseMove)
-      heroSection.removeEventListener('mouseleave', handleMouseLeave)
-      bottle.remove()
-    }
+    return () => ctx.revert()
   }, [])
 
-  const handleBuyNow = () => {
+  // ── Mobile Mirrored Alternating Snake Scroll Reveals (< 1024px) ──
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (window.innerWidth >= 1024) return
+    const section = mobileSectionRef.current
+    if (!section) return
+
+    const configs = [
+      { ref: mobileSnake1Ref.current, angle: 150, start: 'top 92%', end: '28% center' },   // L → R
+      { ref: mobileSnake2Ref.current, angle: 210, start: '22% 85%', end: '52% center' },   // R → L
+      { ref: mobileSnake3Ref.current, angle: 150, start: '48% 85%', end: '76% center' },   // L → R
+      { ref: mobileSnake4Ref.current, angle: 210, start: '70% 85%', end: 'bottom 90%' },   // R → L
+    ]
+
+    const ctx = gsap.context(() => {
+      configs.forEach(({ ref, angle, start, end }) => {
+        if (!ref) return
+        const state = { p: 0 }
+        const applyMask = () => {
+          const v = state.p * 130
+          const mask = `linear-gradient(${angle}deg, rgba(0,0,0,1) ${Math.max(0, v - 26)}%, rgba(0,0,0,0) ${v}%)`
+          ref.style.webkitMaskImage = mask
+          ref.style.maskImage = mask
+        }
+        applyMask()
+
+        gsap.to(state, {
+          p: 1,
+          ease: 'none',
+          onUpdate: applyMask,
+          scrollTrigger: {
+            trigger: section,
+            start,
+            end,
+            scrub: 1.1,
+          },
+        })
+      })
+    }, mobileSectionRef)
+
+    return () => ctx.revert()
+  }, [])
+
+  const handlePreBook = (label = 'BITE ME.') => {
     if (!biteMeProduct) {
       setActionNotice({
         type: 'info',
-        text: "Limited Edition — BITE ME. pre-booking opens January 1st (500 numbered pieces).",
+        text: `Limited Edition — ${label} pre-booking opens January 1st (only 500 pieces left).`,
       })
       return
     }
     addToCart(biteMeProduct, 1, false)
+    setActionNotice({
+      type: 'success',
+      text: `${biteMeProduct.name} added for pre-booking. Redirecting to checkout...`,
+    })
     navigate('/checkout')
   }
 
-  const handleAddToCart = () => {
-    if (!biteMeProduct) {
-      setActionNotice({
-        type: 'info',
-        text: "Limited Edition — BITE ME. is not live in the storefront catalog yet. Pre-booking opens January 1st.",
-      })
-      return
-    }
-    addToCart(biteMeProduct, 1, true)
-    setIsAdded(true)
-    setActionNotice({
-      type: 'success',
-      text: `1 × ${biteMeProduct.name} added to your shopping bag.`,
-    })
-    setTimeout(() => setIsAdded(false), 2000)
-  }
-
-  const displayPrice = biteMeProduct?.price
-    ? `₹${biteMeProduct.price.toLocaleString('en-IN')}`
-    : '₹1299'
+  const timerUnits = [
+    { value: pad(timeLeft.days), label: 'Days' },
+    { value: pad(timeLeft.hours), label: 'Hrs' },
+    { value: pad(timeLeft.mins), label: 'Min' },
+    { value: pad(timeLeft.secs), label: 'Sec' },
+  ]
 
   return (
-    <main className="w-full bg-white text-black font-['Montserrat',sans-serif] selection:bg-[#8A111D] selection:text-white flex flex-col items-center overflow-x-clip">
+    <main className="w-full bg-[#1C0501] text-white font-['Montserrat',sans-serif] selection:bg-[#8A111D] selection:text-white flex flex-col items-center overflow-x-clip">
       {/* 1. Hero Section */}
       <div className="w-full">
         <Hero />
       </div>
 
-      {/* Main Content Container — exact 1583px Figma frame width aligned with NavBar */}
-      <div
-        ref={showcaseRef}
-        className="w-full max-w-[1583px] mx-auto px-4 sm:px-6 lg:px-0 pt-6 sm:pt-10 pb-14 sm:pb-20 flex flex-col items-center gap-8 lg:gap-10"
+      {/* =========================================================================
+          2. DESKTOP EXACT FIGMA COMPOSITION (1920 × 2826 proportional stage)
+          ========================================================================= */}
+      <section
+        ref={sectionRef}
+        id="buy-biteme"
+        aria-label="BITE ME. Full Collection Showcase"
+        className="w-full hidden lg:block relative bg-[#1C0501] overflow-hidden"
       >
-        {/* =========================================================================
-            2. EXACT FIGMA SHOWCASE (1583 × 1675 proportional stage on desktop)
-            ========================================================================= */}
-        <section
-          id="buy-biteme"
-          aria-label="BITE ME. Product Showcase"
-          className="w-full hidden lg:block"
+        {/* Full-bleed Layer 0: Giant Golden Snake Background — feathered scroll mask */}
+        <img
+          ref={topSnakeRef}
+          src={ASSETS.snakeBgTop}
+          alt=""
+          aria-hidden="true"
+          width={1964}
+          height={1437}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none select-none absolute z-0 inset-x-0 top-0 w-full h-[53%] object-cover object-center will-change-[mask-image]"
+        />
+
+        {/* Full-bleed Layer 0b: Bottom Golden Snake — feathered scroll mask from right to left */}
+        <img
+          ref={bottomSnakeRef}
+          src={ASSETS.snakeBgBottom}
+          alt=""
+          aria-hidden="true"
+          width={1763}
+          height={605}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none select-none absolute z-10 inset-x-0 w-full h-[23%] object-cover object-center will-change-[mask-image]"
+          style={{ top: '65.36%' }}
+        />
+
+        <div
+          className="relative z-20 w-full max-w-[1920px] mx-auto aspect-[1920/2826] select-none"
+          style={{ containerType: 'inline-size' }}
         >
+          {/* ── TOP BANNER: "Built To Leave A Mark." (1583 × 725 @ left: 168, top: 177) ── */}
           <div
-            className="relative w-full aspect-[1583/1675] select-none"
-            style={{ containerType: 'inline-size' }}
-          >
-            {/* ── TOP BANNER: 1583 × 725 ── */}
-            <div
-              id="biteme-banner-stage"
-              className="absolute left-0 top-0 w-full overflow-hidden z-30"
-              style={{
-                height: '43.2836%', // 725 / 1675
-                borderRadius: '3.1586cqw', // 50px at 1583px
-                background:
-                  'linear-gradient(227deg, rgba(0, 0, 0, 0.30) 6%, rgba(255, 255, 255, 0.30) 100%)',
-              }}
-            >
-              {/* Layer 1: Golden Snake & Roses Branch (1583 × 538, bottom aligned) */}
-              <img
-                src={SECTION_ASSETS.snakeBranch}
-                alt="Golden snake coiled around mossy branch and crimson roses"
-                width={1583}
-                height={538}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                className="absolute left-0 bottom-0 w-full h-auto object-cover pointer-events-none z-10"
-              />
-
-              {/* Static anchor for single-bottle Landing 1 (no duplicate <img> rendered on desktop) */}
-              <div
-                id="biteme-banner-bottle-slot"
-                aria-hidden="true"
-                className="absolute pointer-events-none"
-                style={{
-                  left: '34.18%', // 541 / 1583 (exact glass center match with Figma 2.png)
-                  top: '21.93%', // 159 / 725
-                  width: '27.73%', // 439 / 1583
-                  height: '59.59%', // 432 / 725
-                }}
-              />
-
-              {/* Layer 3: Foreground Scattered Crimson Rose Petals (1583 × 725) */}
-              <img
-                src={SECTION_ASSETS.petals}
-                alt=""
-                aria-hidden="true"
-                width={1583}
-                height={725}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                className="absolute inset-0 w-full h-full object-cover pointer-events-none z-20"
-              />
-
-              {/* Layer 4: Centered Editorial Headline & Subtitle */}
-              <div
-                className="absolute inset-x-0 z-30 flex flex-col items-center text-center pointer-events-auto"
-                style={{ top: '7.59%' }} // 55 / 725
-              >
-                <h2
-                  className="font-['Montserrat',sans-serif] font-bold text-black leading-[1.25] tracking-tight"
-                  style={{ fontSize: '2.274cqw' }} // 36px at 1583px
-                >
-                  Built To Leave A Mark.
-                </h2>
-                <p
-                  className="font-['Montserrat',sans-serif] font-normal text-black leading-[1.25] mt-[0.5cqw]"
-                  style={{
-                    fontSize: '1.263cqw', // 20px at 1583px
-                    width: '46.75%', // 740 / 1583
-                  }}
-                >
-                  {DESCRIPTION_COPY}
-                </p>
-              </div>
-            </div>
-
-            {/* ── BOTTOM BENTO STAGE: 1583 × 744 starting at y = 770px ── */}
-            <div
-              className="absolute left-0 w-full"
-              style={{
-                top: '45.9701%', // 770 / 1675
-                height: '44.4179%', // 744 / 1675
-              }}
-            >
-              {/* Right Top Card — BLACK BACKGROUND (z-0, sits BEHIND giant bottle) */}
-              <div
-                aria-hidden="true"
-                className="absolute bg-black z-0"
-                style={{
-                  left: '52.495%', // 831 / 1583
-                  top: '0%',
-                  width: '47.505%', // 752 / 1583
-                  height: '48.387%', // 360 / 744
-                  borderRadius: '3.1586cqw', // 50px
-                }}
-              />
-
-              {/* Right Bottom Card — BLACK BACKGROUND (z-0, sits BEHIND giant bottle) */}
-              <div
-                aria-hidden="true"
-                className="absolute bg-black z-0"
-                style={{
-                  left: '52.495%', // 831 / 1583
-                  top: '51.613%', // 384 / 744
-                  width: '47.505%', // 752 / 1583
-                  height: '48.387%', // 360 / 744
-                  borderRadius: '3.1586cqw', // 50px
-                }}
-              />
-
-              {/* Giant Centerpiece Ruby Heart Bottle (z-10) */}
-              <img
-                src={SECTION_ASSETS.giantBottle}
-                alt=""
-                aria-hidden="true"
-                width={1483}
-                height={1343}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                className="absolute z-10 pointer-events-none object-contain"
-                style={{
-                  left: '8.2%',
-                  top: '-25.6%',
-                  width: '76.8%',
-                  height: '148%',
-                }}
-              />
-
-              {/* Left Card — SOLID OPAQUE BLACK + Upright Bottle (z-20) */}
-              <div
-                id="biteme-card-stage"
-                className="absolute left-0 top-0 bg-black overflow-hidden z-20"
-                style={{
-                  width: '51.105%', // 809 / 1583
-                  height: '100%', // 744 / 744
-                  borderRadius: '3.1586cqw', // 50px
-                }}
-              >
-                {/* Static anchor for single-bottle Landing 2 (no duplicate <img> rendered on desktop) */}
-                <div
-                  id="biteme-card-bottle-slot"
-                  aria-hidden="true"
-                  className="absolute pointer-events-none"
-                  style={{
-                    left: '22.99%', // 186 / 809
-                    top: '20.97%', // 156 / 744
-                    width: '54.26%', // 439 / 809
-                    height: '58.06%', // 432 / 744
-                  }}
-                />
-              </div>
-
-              {/* Right Top Card — NOTES TEXT (z-30) */}
-              <div
-                className="absolute z-30 pointer-events-none font-['Montserrat',sans-serif] text-white font-normal"
-                style={{
-                  left: '52.495%', // 831 / 1583
-                  top: '0%',
-                  width: '47.505%', // 752 / 1583
-                  height: '48.387%', // 360 / 744
-                  fontSize: '1.263cqw', // 20px at 1583px
-                  lineHeight: '1.25',
-                  textShadow: '0 2px 12px rgba(0, 0, 0, 0.55)',
-                }}
-              >
-                <div
-                  className="absolute"
-                  style={{ left: '36.70%', top: '14.17%', width: '53%' }}
-                >
-                  01 · TOP - Blood Orange, Black Cherry, Pink Pepper
-                </div>
-                <div
-                  className="absolute"
-                  style={{ left: '45.48%', top: '42.78%', width: '50%' }}
-                >
-                  02 · HEART - Crimson Rose, Dark Plum, Saffron
-                </div>
-                <div
-                  className="absolute"
-                  style={{ left: '46.14%', top: '71.67%', width: '48%' }}
-                >
-                  03 · BASE - Smoked Vanilla, Amberwood, Patchouli
-                </div>
-              </div>
-
-              {/* Right Bottom Card — BITE ME BUY CONTENT (z-30) */}
-              <div
-                className="absolute z-30 overflow-hidden"
-                style={{
-                  left: '52.495%', // 831 / 1583
-                  top: '51.613%', // 384 / 744
-                  width: '47.505%', // 752 / 1583
-                  height: '48.387%', // 360 / 744
-                  borderRadius: '3.1586cqw', // 50px
-                }}
-              >
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.12) 48%, rgba(0,0,0,0) 75%)',
-                  }}
-                />
-
-                <h3
-                  className="absolute font-['Montserrat',sans-serif] font-bold text-white uppercase leading-none"
-                  style={{
-                    left: '10.11%',
-                    top: '16.5%',
-                    fontSize: '2.274cqw',
-                    textShadow: '0 2px 12px rgba(0, 0, 0, 0.5)',
-                  }}
-                >
-                  BITE ME
-                </h3>
-
-                <p
-                  className="absolute font-['Montserrat',sans-serif] font-normal text-white/95 leading-[1.65]"
-                  style={{
-                    left: '10.11%',
-                    top: '32%',
-                    width: '76.73%',
-                    fontSize: '0.884cqw',
-                    textShadow: '0 1px 10px rgba(0, 0, 0, 0.55)',
-                  }}
-                >
-                  {DESCRIPTION_COPY}
-                </p>
-
-                <div
-                  className="absolute font-['Montserrat',sans-serif] font-normal text-white leading-none"
-                  style={{
-                    left: '10.11%',
-                    top: '52.5%',
-                    fontSize: '1.516cqw',
-                    textShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
-                  }}
-                >
-                  {displayPrice}
-                </div>
-
-                {/* Add to cart */}
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  className="absolute bg-neutral-600/40 hover:bg-neutral-500/60 active:scale-[0.98] backdrop-blur-xs text-white font-['Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
-                  style={{
-                    left: '10.11%',
-                    top: '68.33%',
-                    width: '38.30%',
-                    height: '15.56%',
-                    borderRadius: '1.516cqw',
-                    fontSize: '1.137cqw',
-                  }}
-                >
-                  {isAdded ? 'Added ✓' : 'Add to cart'}
-                </button>
-
-                {/* Buy Now */}
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  className="absolute bg-neutral-600/40 hover:bg-neutral-500/60 active:scale-[0.98] backdrop-blur-xs text-white font-['Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
-                  style={{
-                    left: '50.00%',
-                    top: '68.33%',
-                    width: '38.30%',
-                    height: '15.56%',
-                    borderRadius: '1.516cqw',
-                    fontSize: '1.137cqw',
-                  }}
-                >
-                  Buy Now
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {actionNotice && (
-            <div
-              role="status"
-              className={`max-w-lg mx-auto -mt-8 rounded-2xl px-4 py-3 border flex items-start gap-2.5 text-xs leading-snug ${
-                actionNotice.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-700/25 text-emerald-950'
-                  : 'bg-[#FAF9F6] border-black/15 text-neutral-800'
-              }`}
-            >
-              {actionNotice.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
-              ) : (
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#8A111D]" />
-              )}
-              <span>{actionNotice.text}</span>
-            </div>
-          )}
-        </section>
-
-        {/* =========================================================================
-            MOBILE & TABLET RESPONSIVE EQUIVALENT (< 1024px)
-            ========================================================================= */}
-        <section
-          aria-label="BITE ME. Product Showcase"
-          className="w-full flex flex-col gap-5 lg:hidden"
-        >
-          {/* Top Banner */}
-          <div
-            className="relative w-full rounded-[32px] overflow-hidden pt-8 sm:pt-10 px-5 sm:px-8 flex flex-col items-center text-center"
+            className="absolute z-20 overflow-hidden backdrop-blur-md border border-white/10"
             style={{
+              left: '8.75%',
+              top: '6.26%',
+              width: '82.45%',
+              height: '25.65%',
+              borderRadius: '2.604cqw',
               background:
-                'linear-gradient(227deg, rgba(0, 0, 0, 0.30) 6%, rgba(255, 255, 255, 0.30) 100%)',
+                'linear-gradient(227deg, rgba(239, 68, 68, 0.30) 6%, rgba(63, 63, 70, 0.30) 100%)',
             }}
           >
+            {/* Layer 1: Petals BEHIND branch, bottle, and text */}
             <img
-              src={SECTION_ASSETS.petals}
+              src={ASSETS.bannerPetals}
               alt=""
               aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none z-20"
+              width={1583}
+              height={725}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover z-[5] opacity-90"
             />
-            <div className="relative z-30 space-y-2 max-w-md">
-              <h2 className="font-['Montserrat',sans-serif] font-bold text-2xl sm:text-3xl text-black leading-tight">
+
+            {/* Layer 2: Horizontal Snake & Roses Branch — flush edge-to-edge */}
+            <img
+              src={ASSETS.bannerBranch}
+              alt="Golden snake coiled on mossy branch with crimson roses"
+              width={1904}
+              height={634}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="pointer-events-none absolute z-10 h-auto max-w-none object-cover object-bottom"
+              style={{
+                left: '-2%',
+                bottom: '-2%',
+                width: '104%',
+              }}
+            />
+
+            {/* Layer 3: Banner Ruby Heart Bottle (tilted -12.35deg) */}
+            <img
+              src={ASSETS.bannerBottle}
+              alt="BITE ME. ruby heart bottle"
+              width={439}
+              height={431}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="pointer-events-none absolute z-[15] object-contain origin-top-left rotate-[-12.35deg] drop-shadow-[0_24px_38px_rgba(0,0,0,0.45)]"
+              style={{
+                left: '31.65%',
+                top: '29.50%',
+                width: '27.73%',
+                height: '59.45%',
+              }}
+            />
+
+            {/* Layer 4: Clean Editorial Banner Masthead */}
+            <div
+              className="absolute inset-x-0 z-30 flex flex-col items-center text-center px-6"
+              style={{ top: '7.2%' }}
+            >
+              <h2
+                className="uppercase font-bold text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-none"
+                style={{ fontSize: '2.1cqw' }}
+              >
                 Built To Leave A Mark.
               </h2>
-              <p className="font-['Montserrat',sans-serif] text-xs sm:text-sm text-black/90 leading-relaxed">
-                {DESCRIPTION_COPY}
+
+              <div
+                aria-hidden="true"
+                className="w-[3.2cqw] h-px bg-white/30 my-[0.75cqw]"
+              />
+
+              <p
+                className="text-white/70 font-normal font-['Montserrat',sans-serif] tracking-[0.02em] leading-[1.4] whitespace-nowrap"
+                style={{ fontSize: '0.88cqw' }}
+              >
+                25% Extrait de Parfum &nbsp;·&nbsp; Dark Cherry, Crimson Rose &amp; Smoked Vanilla &nbsp;·&nbsp; 8–12 Hrs on Skin
               </p>
             </div>
-            <div className="relative w-full mt-4 pt-2 flex justify-center items-end">
-              <img
-                src={SECTION_ASSETS.cardBottle}
-                alt="BITE ME. ruby heart perfume bottle"
-                className="relative z-[15] w-[46%] max-w-[230px] h-auto object-contain -mb-[14%] -rotate-[12.35deg] drop-shadow-[0_14px_24px_rgba(30,4,8,0.22)]"
-              />
-              <img
-                src={SECTION_ASSETS.snakeBranch}
-                alt="Golden snake coiled around mossy branch and crimson roses"
-                className="absolute inset-x-0 bottom-0 w-full h-auto object-cover z-10 pointer-events-none"
-              />
-            </div>
-            <div className="h-14 sm:h-20 w-full shrink-0" />
           </div>
 
-          {/* Left Bottle Card */}
-          <div className="w-full rounded-[32px] bg-black p-8 sm:p-12 flex items-center justify-center">
-            <img
-              src={SECTION_ASSETS.cardBottle}
-              alt="CHEM BROS BITE ME. faceted ruby heart bottle"
-              className="w-[70%] max-w-[320px] h-auto object-contain"
-            />
-          </div>
+          {/* ── PRODUCT CARD 1 (Left Glass Card: Flagship 50ml) ── */}
+          <div
+            className="absolute z-10 backdrop-blur-md border border-white/10"
+            style={{
+              left: '8.75%',
+              top: '35.92%',
+              width: '44.95%',
+              height: '19.00%',
+              borderRadius: '2.604cqw',
+              background:
+                'radial-gradient(65% 75% at 50% 45%, rgba(160,16,32,0.28) 0%, rgba(12,2,4,0.45) 100%)',
+            }}
+          />
 
-          {/* Scent Notes Card */}
-          <div className="w-full rounded-[32px] bg-black p-6 sm:p-8 text-white font-['Montserrat',sans-serif] text-sm sm:text-base space-y-4">
-            <p className="leading-snug">
-              01 · TOP - Blood Orange, Black Cherry, Pink Pepper
-            </p>
-            <p className="leading-snug">
-              02 · HEART - Crimson Rose, Dark Plum, Saffron
-            </p>
-            <p className="leading-snug">
-              03 · BASE - Smoked Vanilla, Amberwood, Patchouli
-            </p>
-          </div>
+          {/* Pop-out Ruby Heart Bottle overlapping Left Card */}
+          <img
+            src={ASSETS.cardBottleLeft}
+            alt="CHEM BROS BITE ME. 50ml ruby heart perfume bottle"
+            width={629}
+            height={618}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className="pointer-events-none select-none absolute z-30 object-contain origin-top-left rotate-[4.70deg] drop-shadow-[0_32px_48px_rgba(0,0,0,0.65)]"
+            style={{
+              left: '16.23%',
+              top: '31.63%',
+              width: '32.74%',
+              height: '21.86%',
+            }}
+          />
 
-          {/* BITE ME Buy Card */}
-          <div className="w-full rounded-[32px] bg-black p-6 sm:p-8 text-white space-y-4">
-            <h3 className="font-['Montserrat',sans-serif] text-2xl sm:text-3xl font-bold uppercase leading-none">
-              BITE ME
-            </h3>
-            <p className="font-['Montserrat',sans-serif] text-xs sm:text-sm text-white/90 leading-relaxed">
-              {DESCRIPTION_COPY}
-            </p>
-            <div className="font-['Montserrat',sans-serif] text-xl sm:text-2xl font-normal text-white">
-              {displayPrice}
-            </div>
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="h-12 sm:h-14 rounded-2xl bg-neutral-600/40 hover:bg-neutral-500/60 active:scale-[0.98] text-white text-sm sm:text-base font-medium font-['Montserrat',sans-serif] transition-all cursor-pointer"
-              >
-                {isAdded ? 'Added ✓' : 'Add to cart'}
-              </button>
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                className="h-12 sm:h-14 rounded-2xl bg-neutral-600/40 hover:bg-neutral-500/60 active:scale-[0.98] text-white text-sm sm:text-base font-medium font-['Montserrat',sans-serif] transition-all cursor-pointer"
-              >
-                Buy Now
-              </button>
-            </div>
-            {actionNotice && (
-              <div
-                role="status"
-                className={`rounded-2xl px-3.5 py-2.5 border flex items-start gap-2 text-xs leading-snug ${
-                  actionNotice.type === 'success'
-                    ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-100'
-                    : 'bg-white/10 border-white/20 text-white/90'
-                }`}
-              >
-                {actionNotice.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#f4a3ac]" />
-                )}
-                <span>{actionNotice.text}</span>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* =========================================================================
-            3. FINAL DROP BANNER
-            ========================================================================= */}
-        <section className="w-full relative rounded-[28px] sm:rounded-[38px] lg:rounded-[44px] p-[1px] bg-gradient-to-r from-white/20 via-[#e63946]/35 to-white/10 shadow-[0_20px_50px_rgba(24,2,6,0.28)]">
-          <div className="relative w-full rounded-[27px] sm:rounded-[37px] lg:rounded-[43px] overflow-hidden bg-[#0c0103] px-6 sm:px-10 lg:px-16 py-10 sm:py-12 lg:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          {/* ── PRODUCT CARD 2 (Right Glass Card: Travel 10ml — optically balanced) ── */}
+          <div
+            className="absolute z-10 backdrop-blur-md border border-white/10"
+            style={{
+              left: '57.19%',
+              top: '35.92%',
+              width: '34.01%',
+              height: '19.00%',
+              borderRadius: '2.604cqw',
+              background:
+                'radial-gradient(60% 70% at 50% 50%, rgba(180,24,42,0.26) 0%, rgba(14,3,5,0.62) 100%)',
+            }}
+          >
             <div
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none"
               style={{
-                background: `
-                  radial-gradient(45% 120% at 88% 50%, rgba(190, 18, 42, 0.5) 0%, rgba(110, 10, 26, 0.2) 50%, transparent 75%),
-                  radial-gradient(40% 100% at 8% 0%, rgba(138, 17, 29, 0.3) 0%, transparent 65%),
-                  linear-gradient(110deg, #0b0103 0%, #1d0308 52%, #110104 100%)
-                `,
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 opacity-[0.14] mix-blend-overlay pointer-events-none"
-              style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+                borderRadius: '2.604cqw',
+                background:
+                  'radial-gradient(45% 60% at 50% 50%, rgba(28,5,1,0.55) 0%, rgba(28,5,1,0.18) 100%)',
               }}
             />
 
-            <div className="relative z-10 space-y-2.5">
-              <div className="flex items-center gap-3 text-[11px] font-['Montserrat',sans-serif] tracking-[0.26em] uppercase text-[#f4a3ac] font-medium">
-                <span className="w-7 h-px bg-gradient-to-r from-[#e63946] to-transparent" />
-                <span>Limited Edition · Valentine&apos;s Release</span>
+            <img
+              src={ASSETS.cardBottleRight}
+              alt="CHEM BROS Molecule X 10ml travel spray"
+              width={220}
+              height={580}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 object-contain drop-shadow-[0_28px_42px_rgba(0,0,0,0.75)] z-30"
+              style={{
+                top: '-7%',
+                height: '114%',
+                width: 'auto',
+              }}
+            />
+          </div>
+
+          {/* ── SCATTERED MID PETALS OVERLAY ── */}
+          <img
+            src={ASSETS.midPetals}
+            alt=""
+            aria-hidden="true"
+            width={2417}
+            height={987}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className="pointer-events-none select-none absolute z-20 object-contain opacity-90"
+            style={{
+              left: '-31.72%',
+              top: '50.00%',
+              width: '125.89%',
+              height: '34.93%',
+            }}
+          />
+
+          {/* ── LEFT PRODUCT COPY, PRICE & PRIMARY CTA ── */}
+          <div
+            className="absolute z-30 flex flex-col justify-between items-start"
+            style={{
+              left: '8.75%',
+              top: '56.4%',
+              width: '44.95%',
+              height: '9.8%',
+            }}
+          >
+            <div className="w-full">
+              <div className="flex items-center gap-[0.8cqw]">
+                <span
+                  className="uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.7cqw' }}
+                >
+                  Limited Edition · 50 ml
+                </span>
+                <span
+                  className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/80 font-medium font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.65cqw' }}
+                >
+                  100 already pre-booked
+                </span>
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold font-['Montserrat',sans-serif] uppercase tracking-[-0.02em] leading-[1.05] bg-gradient-to-b from-white via-white to-white/70 bg-clip-text text-transparent">
-                Reserve Your Bottle Before It&apos;s Gone
-              </h2>
+
+              <div className="flex items-baseline justify-between gap-[1cqw] mt-[0.4cqw]">
+                <h3
+                  className="text-white font-semibold font-['Montserrat',sans-serif] tracking-tight leading-none"
+                  style={{ fontSize: '1.75cqw' }}
+                >
+                  BITE ME.
+                </h3>
+                <span
+                  className="text-white font-semibold font-['Montserrat',sans-serif] tabular-nums leading-none"
+                  style={{ fontSize: '1.55cqw' }}
+                >
+                  ₹3,999
+                </span>
+              </div>
+
+              <p
+                className="text-[#D1D0D1]/80 font-normal font-['Montserrat',sans-serif] leading-[1.5] mt-[0.55cqw]"
+                style={{ fontSize: '0.9cqw', maxWidth: '38cqw' }}
+              >
+                25% Extrait de Parfum crafted in Madurai. Dark cherry, crimson rose, and smoked vanilla — 8–12 hours on skin.
+              </p>
             </div>
 
-            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7 shrink-0">
-              <div className="flex items-center gap-5 sm:border-r sm:border-white/15 sm:pr-7">
-                <div>
-                  <span className="block text-[9px] font-['Montserrat',sans-serif] uppercase tracking-[0.2em] text-white/45">
-                    Drop Date
-                  </span>
-                  <span className="text-sm font-semibold font-['Montserrat',sans-serif] uppercase text-white tracking-wider">
-                    Jan 01
-                  </span>
-                </div>
-                <div className="w-px h-7 bg-white/15" />
-                <div>
-                  <span className="block text-[9px] font-['Montserrat',sans-serif] uppercase tracking-[0.2em] text-white/45">
-                    Run Size
-                  </span>
-                  <span className="text-sm font-semibold font-['Montserrat',sans-serif] uppercase text-white tracking-wider">
-                    500 Pcs
-                  </span>
-                </div>
-              </div>
-
+            <div className="w-full flex items-center justify-between pt-[0.9cqw] border-t border-white/10">
+              <span
+                className="text-white/50 font-normal font-['Montserrat',sans-serif]"
+                style={{ fontSize: '0.76cqw' }}
+              >
+                Numbered collector bottle · Priority dispatch
+              </span>
               <button
                 type="button"
-                onClick={handleBuyNow}
-                className="group w-full sm:w-auto px-9 h-12 sm:h-14 rounded-full bg-white hover:bg-[#ffe6e9] active:scale-[0.98] text-black text-xs font-['Montserrat',sans-serif] uppercase tracking-[0.18em] font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-[0_10px_28px_rgba(230,57,70,0.32)]"
+                onClick={() => handlePreBook('BITE ME. (50 ml)')}
+                className="bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
+                style={{
+                  width: '13.5cqw',
+                  height: '2.9cqw',
+                  borderRadius: '1cqw',
+                  fontSize: '0.88cqw',
+                }}
               >
-                <span>Reserve Now</span>
-                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                Pre-book Now
               </button>
             </div>
           </div>
-        </section>
-      </div>
+
+          {/* ── RIGHT PRODUCT COPY, PRICE & SECONDARY CTA ── */}
+          <div
+            className="absolute z-30 flex flex-col justify-between items-start"
+            style={{
+              left: '57.19%',
+              top: '56.4%',
+              width: '34.01%',
+              height: '9.8%',
+            }}
+          >
+            <div className="w-full">
+              <div className="flex items-center gap-[0.8cqw] flex-wrap">
+                <span
+                  className="uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.7cqw' }}
+                >
+                  Travel Edition · 10 ml
+                </span>
+                <span
+                  className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/80 font-medium font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.65cqw' }}
+                >
+                  100 already pre-booked
+                </span>
+              </div>
+
+              <div className="flex items-baseline justify-between gap-[1cqw] mt-[0.4cqw]">
+                <h3
+                  className="text-white font-semibold font-['Montserrat',sans-serif] tracking-tight leading-none"
+                  style={{ fontSize: '1.75cqw' }}
+                >
+                  Molecule X
+                </h3>
+                <span
+                  className="text-white font-semibold font-['Montserrat',sans-serif] tabular-nums leading-none"
+                  style={{ fontSize: '1.55cqw' }}
+                >
+                  ₹799
+                </span>
+              </div>
+
+              <p
+                className="text-[#D1D0D1]/80 font-normal font-['Montserrat',sans-serif] leading-[1.5] mt-[0.55cqw]"
+                style={{ fontSize: '0.9cqw' }}
+              >
+                The exact same 25% Extrait concentration in a pocket-sized spray built for nights that run late.
+              </p>
+            </div>
+
+            <div className="w-full flex items-center justify-between pt-[0.9cqw] border-t border-white/10">
+              <span
+                className="text-white/50 font-normal font-['Montserrat',sans-serif]"
+                style={{ fontSize: '0.76cqw' }}
+              >
+                TSA-friendly 10 ml vial
+              </span>
+              <button
+                type="button"
+                onClick={() => handlePreBook('BITE ME. — Molecule X (10 ml)')}
+                className="bg-white/15 hover:bg-white/25 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
+                style={{
+                  width: '12.5cqw',
+                  height: '2.9cqw',
+                  borderRadius: '1cqw',
+                  fontSize: '0.88cqw',
+                }}
+              >
+                Pre-book Now
+              </button>
+            </div>
+          </div>
+
+          {/* ── BOTTOM GLASSMORPHIC RESERVE BANNER ── */}
+          <div
+            className="absolute z-20 overflow-hidden backdrop-blur-md border border-white/10 flex flex-col justify-center"
+            style={{
+              left: '8.75%',
+              top: '80.82%',
+              width: '82.45%',
+              height: '11.32%',
+              borderRadius: '2.604cqw',
+              paddingLeft: '5.26%',
+              paddingRight: '5.26%',
+              background:
+                'linear-gradient(227deg, rgba(239, 68, 68, 0.30) 6%, rgba(63, 63, 70, 0.30) 100%)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-[2cqw] w-full">
+              <div className="flex flex-col items-start">
+                <span
+                  className="uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.78cqw' }}
+                >
+                  Limited Edition · Only 500 Pieces Left
+                </span>
+
+                <h2
+                  className="text-[#D1D0D1] font-semibold font-['Montserrat',sans-serif] leading-[1.2] mt-[0.55cqw]"
+                  style={{ fontSize: '1.875cqw' }}
+                >
+                  Reserve Your Bottle Before It&apos;s Gone
+                </h2>
+
+                <p
+                  className="text-[#D1D0D1]/80 font-normal font-['Montserrat',sans-serif] leading-[1.45] mt-[0.55cqw]"
+                  style={{
+                    fontSize: '0.938cqw',
+                    maxWidth: '38cqw',
+                  }}
+                >
+                  Pre-book your Valentine&apos;s Edition BITE ME. Extrait de Parfum now to lock in priority dispatch before the drop sells out.
+                </p>
+              </div>
+
+              <div className="flex flex-col items-stretch gap-[0.75cqw] shrink-0">
+                <div
+                  role="timer"
+                  aria-live="off"
+                  aria-label="Time remaining until drop"
+                  className="flex items-center justify-center bg-black/35 backdrop-blur-md border border-white/15"
+                  style={{
+                    borderRadius: '1.1cqw',
+                    padding: '0.72cqw 1.25cqw',
+                  }}
+                >
+                  {timerUnits.map((unit, idx) => (
+                    <React.Fragment key={unit.label}>
+                      {idx > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="bg-white/15 mx-[0.95cqw]"
+                          style={{ width: '1px', height: '2.1cqw' }}
+                        />
+                      )}
+                      <div className="flex flex-col items-center min-w-[2.6cqw]">
+                        <span
+                          className="font-semibold text-white tabular-nums tracking-[0.04em] leading-none"
+                          style={{ fontSize: '1.6cqw' }}
+                        >
+                          {unit.value}
+                        </span>
+                        <span
+                          className="uppercase tracking-[0.22em] text-white/55 font-medium mt-[0.28cqw]"
+                          style={{ fontSize: '0.54cqw' }}
+                        >
+                          {unit.label}
+                        </span>
+                      </div>
+                    </React.Fragment>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handlePreBook('BITE ME.')}
+                  className="w-full bg-white/90 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
+                  style={{
+                    height: '3.05cqw',
+                    borderRadius: '1.1cqw',
+                    fontSize: '0.938cqw',
+                  }}
+                >
+                  Pre-book Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Action Feedback Notice */}
+        {actionNotice && (
+          <div
+            role="status"
+            className={`relative z-30 max-w-lg mx-auto mb-10 rounded-2xl px-4 py-3 border flex items-start gap-2.5 text-xs leading-snug backdrop-blur-md ${
+              actionNotice.type === 'success'
+                ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-100'
+                : 'bg-white/10 border-white/20 text-white/90'
+            }`}
+          >
+            {actionNotice.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#f4a3ac]" />
+            )}
+            <span>{actionNotice.text}</span>
+          </div>
+        )}
+      </section>
+
+      {/* =========================================================================
+          3. MOBILE & TABLET RESPONSIVE LAYOUT (< 1024px)
+          Mirrored alternating snake path (L→R, R→L, L→R, R→L) + raised banner bottle
+          ========================================================================= */}
+      <section
+        ref={mobileSectionRef}
+        id="buy-biteme-mobile"
+        aria-label="BITE ME. Full Collection Showcase"
+        className="w-full lg:hidden relative px-4 sm:px-6 pt-10 pb-16 flex flex-col gap-10 bg-[#1C0501] overflow-hidden"
+      >
+        {/* Pass 1: Top Snake (Left → Right) */}
+        <img
+          ref={mobileSnake1Ref}
+          src={ASSETS.snakeBgTop}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none select-none absolute z-0 -left-[18%] top-[1%] w-[142%] max-w-none h-auto opacity-80 rotate-[5deg] will-change-[mask-image]"
+        />
+
+        {/* Pass 2: Mirrored Snake (Right → Left) */}
+        <img
+          ref={mobileSnake2Ref}
+          src={ASSETS.snakeBgTop}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none select-none absolute z-0 -right-[18%] top-[27%] w-[142%] max-w-none h-auto opacity-80 -scale-x-100 -rotate-[5deg] will-change-[mask-image]"
+        />
+
+        {/* Pass 3: Mirrored Bottom Snake (Left → Right) */}
+        <img
+          ref={mobileSnake3Ref}
+          src={ASSETS.snakeBgBottom}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none select-none absolute z-0 -left-[16%] top-[56%] w-[148%] max-w-none h-auto opacity-85 -scale-x-100 rotate-[4deg] will-change-[mask-image]"
+        />
+
+        {/* Pass 4: Bottom Snake (Right → Left) */}
+        <img
+          ref={mobileSnake4Ref}
+          src={ASSETS.snakeBgBottom}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none select-none absolute z-0 -right-[16%] bottom-[3%] w-[148%] max-w-none h-auto opacity-90 -rotate-[4deg] will-change-[mask-image]"
+        />
+
+        {/* ── MOBILE TOP BANNER ── */}
+        <div
+          className="relative z-10 w-full rounded-[28px] sm:rounded-[32px] overflow-hidden backdrop-blur-md border border-white/10 pt-8 sm:pt-10 flex flex-col items-center text-center"
+          style={{
+            background:
+              'linear-gradient(227deg, rgba(239, 68, 68, 0.28) 6%, rgba(28, 5, 1, 0.62) 100%)',
+          }}
+        >
+          {/* Petals subtly layered behind text & branch */}
+          <img
+            src={ASSETS.bannerPetals}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 z-[5]"
+          />
+
+          {/* Banner Text */}
+          <div className="relative z-30 flex flex-col items-center max-w-md px-5 sm:px-8">
+            <h2 className="uppercase font-bold text-xl sm:text-2xl text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-tight">
+              Built To Leave A Mark.
+            </h2>
+            <div aria-hidden="true" className="w-10 h-px bg-white/30 my-3" />
+            <p className="font-['Montserrat',sans-serif] text-xs sm:text-sm font-normal text-white/75 leading-relaxed">
+              25% Extrait de Parfum · Dark Cherry, Crimson Rose &amp; Smoked Vanilla · 8–12 Hrs on Skin
+            </p>
+          </div>
+
+          {/* Edge-to-edge Branch + Bottle slightly raised to sit cleanly on the branch */}
+          <div className="relative w-full mt-5 sm:mt-7 flex justify-center items-end overflow-hidden pt-4">
+            <img
+              src={ASSETS.bannerBottle}
+              alt="BITE ME. ruby heart bottle"
+              className="relative z-[15] w-[50%] max-w-[220px] sm:max-w-[260px] h-auto object-contain mb-[4%] sm:mb-[5%] rotate-[-9deg] drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+            />
+            <img
+              src={ASSETS.bannerBranch}
+              alt="Golden snake coiled on mossy branch with crimson roses"
+              className="pointer-events-none absolute -left-[19%] bottom-0 w-[138%] max-w-none h-auto object-cover object-bottom z-10"
+            />
+          </div>
+        </div>
+
+        {/* ── MOBILE PRODUCT CARD 1 (50ml) ── */}
+        <div className="relative z-10 flex flex-col gap-5">
+          <div
+            className="relative w-full rounded-[28px] sm:rounded-[32px] backdrop-blur-md border border-white/10 py-6 px-6 flex items-center justify-center min-h-[270px]"
+            style={{
+              background:
+                'radial-gradient(65% 75% at 50% 45%, rgba(160,16,32,0.32) 0%, rgba(12,2,4,0.6) 100%)',
+            }}
+          >
+            <img
+              src={ASSETS.cardBottleLeft}
+              alt="CHEM BROS BITE ME. 50ml ruby heart perfume bottle"
+              className="w-[68%] max-w-[260px] h-auto object-contain rotate-[4.7deg] -my-2 drop-shadow-[0_24px_38px_rgba(0,0,0,0.65)]"
+            />
+          </div>
+          <div className="space-y-3 px-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
+                Limited Edition · 50 ml
+              </span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/80 text-[10px] font-medium">
+                100 already pre-booked
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-white text-2xl font-semibold tracking-tight leading-none">
+                BITE ME.
+              </h3>
+              <span className="text-white text-xl font-semibold tabular-nums leading-none">
+                ₹3,999
+              </span>
+            </div>
+            <p className="text-[#D1D0D1]/80 text-sm font-normal leading-relaxed">
+              25% Extrait de Parfum crafted in Madurai. Dark cherry, crimson rose, and smoked vanilla — 8–12 hours on skin.
+            </p>
+            <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-xs text-white/50">
+                Numbered collector bottle · Priority dispatch
+              </span>
+              <button
+                type="button"
+                onClick={() => handlePreBook('BITE ME. (50 ml)')}
+                className="w-full sm:w-52 h-12 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-sm font-semibold transition-all cursor-pointer shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
+              >
+                Pre-book Now
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* ── MOBILE PRODUCT CARD 2 (10ml) ── */}
+        <div className="relative z-10 flex flex-col gap-5">
+          <div
+            className="relative w-full rounded-[28px] sm:rounded-[32px] backdrop-blur-md border border-white/10 py-6 px-6 flex items-center justify-center min-h-[270px]"
+            style={{
+              background:
+                'radial-gradient(60% 70% at 50% 50%, rgba(180,24,42,0.28) 0%, rgba(14,3,5,0.68) 100%)',
+            }}
+          >
+            <img
+              src={ASSETS.cardBottleRight}
+              alt="CHEM BROS Molecule X 10ml travel spray"
+              className="h-[250px] w-auto object-contain drop-shadow-[0_24px_38px_rgba(0,0,0,0.75)]"
+            />
+          </div>
+          <div className="space-y-3 px-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
+                Travel Edition · 10 ml
+              </span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/80 text-[10px] font-medium">
+                100 already pre-booked
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-white text-2xl font-semibold tracking-tight leading-none">
+                Molecule X
+              </h3>
+              <span className="text-white text-xl font-semibold tabular-nums leading-none">
+                ₹799
+              </span>
+            </div>
+            <p className="text-[#D1D0D1]/80 text-sm font-normal leading-relaxed">
+              The exact same 25% Extrait concentration in a pocket-sized spray built for nights that run late.
+            </p>
+            <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-xs text-white/50">
+                TSA-friendly 10 ml vial
+              </span>
+              <button
+                type="button"
+                onClick={() => handlePreBook('BITE ME. — Molecule X (10 ml)')}
+                className="w-full sm:w-52 h-12 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white text-sm font-medium border border-white/30 transition-all cursor-pointer"
+              >
+                Pre-book Now
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* ── MOBILE BOTTOM GLASSMORPHIC RESERVE BANNER ── */}
+        <div
+          className="relative z-10 w-full rounded-[28px] sm:rounded-[32px] backdrop-blur-md border border-white/10 px-5 py-7 sm:px-10 sm:py-10 space-y-5"
+          style={{
+            background:
+              'linear-gradient(227deg, rgba(239, 68, 68, 0.30) 6%, rgba(28, 5, 1, 0.72) 100%)',
+          }}
+        >
+          <span className="block text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
+            Limited Edition · Only 500 Pieces Left
+          </span>
+          <h2 className="text-[#D1D0D1] text-xl sm:text-3xl font-semibold leading-tight">
+            Reserve Your Bottle Before It&apos;s Gone
+          </h2>
+          <p className="text-[#D1D0D1]/80 text-xs sm:text-sm font-normal leading-relaxed">
+            Pre-book your Valentine&apos;s Edition BITE ME. Extrait de Parfum now to lock in priority dispatch before the drop sells out.
+          </p>
+
+          {/* Aligned Timer + Full-Width CTA Block */}
+          <div className="flex flex-col items-stretch gap-3 w-full sm:w-fit">
+            <div
+              role="timer"
+              aria-live="off"
+              aria-label="Time remaining until drop"
+              className="flex items-center justify-center px-4 py-3 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15"
+            >
+              {timerUnits.map((unit, idx) => (
+                <React.Fragment key={unit.label}>
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="w-px h-7 bg-white/15 mx-3 sm:mx-4"
+                    />
+                  )}
+                  <div className="flex flex-col items-center min-w-[36px] sm:min-w-[44px]">
+                    <span className="text-xl sm:text-2xl font-semibold text-white tabular-nums tracking-[0.04em] leading-none">
+                      {unit.value}
+                    </span>
+                    <span className="text-[9px] uppercase tracking-[0.2em] text-white/55 font-medium mt-1">
+                      {unit.label}
+                    </span>
+                  </div>
+                </React.Fragment>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handlePreBook('BITE ME.')}
+              className="w-full h-12 sm:h-14 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-sm sm:text-base font-semibold transition-all cursor-pointer shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
+            >
+              Pre-book Now
+            </button>
+          </div>
+        </div>
+
+        {actionNotice && (
+          <div
+            role="status"
+            className={`relative z-20 rounded-2xl px-3.5 py-2.5 border flex items-start gap-2 text-xs leading-snug ${
+              actionNotice.type === 'success'
+                ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-100'
+                : 'bg-white/10 border-white/20 text-white/90'
+            }`}
+          >
+            {actionNotice.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#f4a3ac]" />
+            )}
+            <span>{actionNotice.text}</span>
+          </div>
+        )}
+      </section>
     </main>
   )
 }

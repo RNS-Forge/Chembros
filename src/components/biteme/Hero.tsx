@@ -1,37 +1,43 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { AlertCircle, CheckCircle2 } from 'lucide-react'
-import { useCart } from '../../context/CartContext'
-import { getProductsApi } from '../../services/api'
-import { trackViewItem } from '../../lib/analytics'
-import type { Product } from '../../types'
+import { ArrowDownRight } from 'lucide-react'
+
+const DROP_DATE = new Date('2027-01-01T00:00:00+05:30').getTime()
+
+function getTimeLeft() {
+  const now = Date.now()
+  const diff = Math.max(0, DROP_DATE - now)
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24)
+  const mins = Math.floor((diff / (1000 * 60)) % 60)
+  const secs = Math.floor((diff / 1000) % 60)
+  return { days, hours, mins, secs }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
 
 export default function Hero() {
-  const navigate = useNavigate()
-  const { addToCart } = useCart()
-
-  const [biteMeProduct, setBiteMeProduct] = useState<Product | null>(null)
-  const [actionNotice, setActionNotice] = useState<{
-    type: 'success' | 'info'
-    text: string
-  } | null>(null)
-
-  // Sequenced entrance state
   const [entered, setEntered] = useState(false)
+  const [timeLeft, setTimeLeft] = useState(getTimeLeft)
 
-  // Smooth mouse parallax + idle loop refs (zero re-renders)
-  const petalsRef = useRef<HTMLDivElement | null>(null)
-  const treeParallaxRef = useRef<HTMLDivElement | null>(null)
+  // Smooth mouse parallax refs (desktop only, zero re-renders)
+  const wordmarkParallaxRef = useRef<HTMLDivElement | null>(null)
+  const branchParallaxRef = useRef<HTMLDivElement | null>(null)
   const bottleParallaxRef = useRef<HTMLDivElement | null>(null)
 
-  const targetMouse = useRef({ x: 0, y: 0 }) // normalized -0.5 to 0.5
+  const targetMouse = useRef({ x: 0, y: 0 })
   const currentMouse = useRef({ x: 0, y: 0 })
   const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
-    // Double rAF ensures the initial hidden state paints cleanly before transitioning
+    const id = setInterval(() => {
+      setTimeLeft(getTimeLeft())
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  useEffect(() => {
     let frame1 = 0
     let frame2 = 0
     frame1 = requestAnimationFrame(() => {
@@ -46,12 +52,7 @@ export default function Hero() {
   }, [])
 
   useEffect(() => {
-    const startTime = performance.now()
-
-    const animate = (now: number) => {
-      const t = (now - startTime) * 0.001 // elapsed seconds
-
-      // Smooth damped lerp toward cursor target
+    const animate = () => {
       currentMouse.current.x +=
         (targetMouse.current.x - currentMouse.current.x) * 0.06
       currentMouse.current.y +=
@@ -59,31 +60,22 @@ export default function Hero() {
 
       const { x, y } = currentMouse.current
 
-      // 1. Petals: continuous organic idle loop + mouse hover drift
-      if (petalsRef.current) {
-        const idleX = Math.sin(t * 0.75) * 14 + Math.cos(t * 0.4) * 6
-        const idleY = Math.cos(t * 0.6) * 10 + Math.sin(t * 0.95) * 5
-        const idleR = Math.sin(t * 0.45) * 1.6
-
-        const px = x * -54 + idleX
-        const py = y * -36 + idleY
-        const pr = x * -4 + idleR
-        petalsRef.current.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) rotate(${pr.toFixed(2)}deg)`
+      if (wordmarkParallaxRef.current) {
+        const wx = x * -10
+        const wy = y * -6
+        wordmarkParallaxRef.current.style.transform = `translate3d(${wx.toFixed(2)}px, ${wy.toFixed(2)}px, 0)`
       }
 
-      // 2. Tree & Snake (goldenex.png): gentle drift with overscan to hide edge gaps
-      if (treeParallaxRef.current) {
-        const tx = x * -16
-        const ty = y * -10
-        const tr = x * -0.9
-        treeParallaxRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotate(${tr.toFixed(2)}deg) scale(1.06)`
+      if (branchParallaxRef.current) {
+        const tx = x * -18
+        const ty = y * -8
+        branchParallaxRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(1.02)`
       }
 
-      // 3. Bottle (opposite/foreground pop on hover)
       if (bottleParallaxRef.current) {
-        const bx = x * 28
-        const by = y * 20
-        const br = x * 3.5
+        const bx = x * 24
+        const by = y * 14
+        const br = x * 2.2
         bottleParallaxRef.current.style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0) rotate(${br.toFixed(2)}deg)`
       }
 
@@ -108,54 +100,19 @@ export default function Hero() {
     targetMouse.current = { x: 0, y: 0 }
   }
 
-  useEffect(() => {
-    let active = true
-    getProductsApi()
-      .then((products) => {
-        if (!active || !Array.isArray(products)) return
-        const found = products.find(
-          (p) =>
-            p.slug?.toLowerCase() === 'bite-me' ||
-            p.name?.toLowerCase().includes('bite me')
-        )
-        if (found) {
-          setBiteMeProduct(found)
-          trackViewItem(found)
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      active = false
+  const scrollToShowcase = () => {
+    const target = document.getElementById('buy-biteme')
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
-  }, [])
-
-  const handleBuyNow = () => {
-    if (!biteMeProduct) {
-      setActionNotice({
-        type: 'info',
-        text: "Valentine's Edition — BITE ME. pre-booking opens January 1st (limited to 500 pieces).",
-      })
-      return
-    }
-    addToCart(biteMeProduct, 1, false)
-    navigate('/checkout')
   }
 
-  const handleAddToCart = () => {
-    if (!biteMeProduct) {
-      setActionNotice({
-        type: 'info',
-        text: "Valentine's Edition — BITE ME. is not live in the storefront catalog yet. Pre-booking opens January 1st.",
-      })
-      return
-    }
-    addToCart(biteMeProduct, 1, true)
-    setActionNotice({
-      type: 'success',
-      text: `${biteMeProduct.name} added to your shopping bag.`,
-    })
-  }
+  const timerUnits = [
+    { value: pad(timeLeft.days), label: 'Days' },
+    { value: pad(timeLeft.hours), label: 'Hrs' },
+    { value: pad(timeLeft.mins), label: 'Min' },
+    { value: pad(timeLeft.secs), label: 'Sec' },
+  ]
 
   return (
     <section
@@ -163,187 +120,339 @@ export default function Hero() {
       aria-labelledby="biteme-hero-title"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full min-h-[100dvh] bg-white text-black overflow-hidden flex items-center justify-center"
+      className="relative w-full h-[100dvh] min-h-[600px] lg:min-h-[620px] bg-[#1a0204] text-white overflow-x-clip overflow-y-visible flex items-center justify-center z-20"
     >
-      {/* Fluid Composition Stage */}
-      <div className="relative w-full min-h-[100dvh] lg:h-[min(100dvh,56.25vw)] lg:min-h-[620px] flex flex-col justify-between pt-20 pb-8 lg:py-0 overflow-hidden">
-        {/* Layer 1: Scattered Crimson Rose Petals (z-0, continuous loop + hover parallax) */}
+      <style>{`
+        @keyframes biteme-orbit-spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .biteme-orbit-ring {
+          animation: biteme-orbit-spin 16s linear infinite;
+        }
+        @keyframes biteme-bottle-float {
+          0%, 100% {
+            transform: translateY(0px) rotate(10.36deg);
+          }
+          50% {
+            transform: translateY(-10px) rotate(11.6deg);
+          }
+        }
+        .biteme-mobile-float {
+          animation: biteme-bottle-float 4.2s ease-in-out infinite;
+          will-change: transform;
+        }
+      `}</style>
+
+      <h1 id="biteme-hero-title" className="sr-only">
+        BITE ME. — CHEM BROS Valentine&apos;s Edition Extrait de Parfum
+      </h1>
+
+      {/* Layer 0: Crimson Silk Wave Video Backdrop */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none"
+        style={{
+          background:
+            'radial-gradient(60% 70% at 50% 45%, #5d050a 0%, #2b0205 60%, #120102 100%)',
+        }}
+      >
+        <video
+          src="/assets/biteme/bg.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          className={`w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out ${
+            entered ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        {/* Subtle cinematic vignette */}
         <div
-          ref={petalsRef}
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 z-0 will-change-transform"
-        >
-          <img
-            src="/assets/biteme/peatles.png"
-            alt=""
-            width={2117}
-            height={1191}
-            decoding="async"
-            draggable={false}
-            className={`w-full h-full object-contain scale-[0.94] lg:scale-[0.95] transition-opacity duration-[1600ms] ease-out ${
-              entered ? 'opacity-85 lg:opacity-100' : 'opacity-0'
-            }`}
-          />
-        </div>
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(75% 65% at 50% 48%, rgba(0,0,0,0) 35%, rgba(16,2,3,0.58) 100%)',
+          }}
+        />
+      </div>
 
-        {/* Layer 2: Aligned max-w-[1583px] Text & Buttons Container (Step 3: slow fade-rise) */}
-        <div className="relative z-20 w-full max-w-[1583px] mx-auto px-4 sm:px-6 lg:px-0 lg:h-full flex items-center pointer-events-none">
-          <div
-            className={`pointer-events-auto w-full lg:w-[36%] lg:max-w-[490px] lg:mt-[6%] flex flex-col items-start gap-5 will-change-transform transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[1100ms] ${
-              entered
-                ? 'opacity-100 translate-y-0'
-                : 'opacity-0 translate-y-6'
-            }`}
-          >
-            <h1 id="biteme-hero-title" className="sr-only">
-              BITE ME. — CHEM BROS Valentine&apos;s Edition Extrait de Parfum
-            </h1>
-
-            <div className="w-full flex flex-col items-start gap-3">
-              <img
-                src="/assets/biteme/biteme_webp.webp"
-                alt="BITE ME."
-                width={746}
-                height={259}
-                decoding="async"
-                draggable={false}
-                className="w-full max-w-[20rem] sm:max-w-[24rem] lg:max-w-[420px] h-auto aspect-[746/259] object-contain object-left select-none"
-              />
-
-              <p
-                className="w-full max-w-[28rem] text-black font-normal font-['Montserrat',sans-serif] leading-[1.5] [text-wrap:pretty]"
-                style={{
-                  fontSize: 'clamp(0.92rem, 0.72rem + 0.45vw, 1.15rem)',
-                }}
-              >
-                Crafted in Madurai at 25% Extrait de Parfum concentration — a little danger, a little obsession, and absolutely no innocence.
-              </p>
-            </div>
-
-            {/* Outlined Pill Buttons */}
-            <div className="flex flex-wrap items-center gap-3.5 sm:gap-4 pt-1">
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                className="min-w-[7.5rem] lg:min-w-[8.25rem] px-6 py-2.5 lg:py-3 rounded-[14px] border border-[#2D2D2D]/70 bg-white/85 backdrop-blur-xs text-[#2D2D2D] hover:bg-[#2D2D2D] hover:text-white active:scale-[0.98] font-medium font-['Montserrat',sans-serif] leading-none transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2D2D2D]"
-                style={{
-                  fontSize: 'clamp(0.85rem, 0.78rem + 0.15vw, 0.95rem)',
-                }}
-              >
-                Buy now
-              </button>
-
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="min-w-[9.5rem] lg:min-w-[10.5rem] px-6 py-2.5 lg:py-3 rounded-[14px] border border-[#2D2D2D]/70 bg-white/85 backdrop-blur-xs text-[#2D2D2D] hover:bg-[#2D2D2D] hover:text-white active:scale-[0.98] font-medium font-['Montserrat',sans-serif] leading-none transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2D2D2D]"
-                style={{
-                  fontSize: 'clamp(0.85rem, 0.78rem + 0.15vw, 0.95rem)',
-                }}
-              >
-                Add to cart
-              </button>
-            </div>
-
-            {/* Accessible Action Feedback Notice */}
-            {actionNotice && (
-              <div
-                role="status"
-                className={`max-w-[30rem] rounded-2xl px-4 py-2.5 border flex items-start gap-2.5 text-sm leading-snug backdrop-blur-xs ${
-                  actionNotice.type === 'success'
-                    ? 'bg-emerald-50/95 border-emerald-700/30 text-emerald-950'
-                    : 'bg-neutral-50/95 border-[#2D2D2D]/25 text-[#2D2D2D]'
-                }`}
-              >
-                {actionNotice.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" aria-hidden="true" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#8A111D]" aria-hidden="true" />
-                )}
-                <span>{actionNotice.text}</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Layer 3: Botanical Snake Branch & Faceted Ruby Flacon */}
-        <div className="relative z-10 mt-6 sm:mt-8 lg:mt-0 w-full aspect-[1503/1080] lg:absolute lg:left-[24%] lg:bottom-0 lg:top-auto lg:w-[82%] lg:h-[100%] pointer-events-none select-none">
-          {/* Parallax wrapper for Tree & Snake */}
-          <div
-            ref={treeParallaxRef}
-            className="w-full h-full will-change-transform origin-bottom-right"
-          >
-            {/* Step 1: Tree & Snake glide in smoothly first */}
+      {/* =========================================================================
+          MOBILE & TABLET HERO LAYOUT (< 1024px)
+          Centered wordmark + enlarged floating bottle + bottom dock
+          ========================================================================= */}
+      <div className="lg:hidden relative z-20 w-full h-full flex flex-col justify-between items-center px-5 pt-24 pb-8 sm:px-10 sm:pt-28 sm:pb-10">
+        {/* Top + Center Group: keeps wordmark closer to the bottle & middle */}
+        <div className="flex-1 w-full flex flex-col items-center justify-center gap-4 sm:gap-6 min-h-0 mt-4 sm:mt-6">
+          {/* Wordmark — brought down slightly toward the middle */}
+          <div className="w-full max-w-[330px] sm:max-w-[440px] flex justify-center">
             <img
-              src="/assets/biteme/goldenex.png"
-              alt="Coiled golden serpent over mossy branches and crimson roses"
-              width={1503}
-              height={1080}
+              src="/assets/biteme/text.png"
+              alt="BITE ME."
+              width={1514}
+              height={504}
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-full object-contain object-right-bottom block will-change-transform transition-all duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                entered
-                  ? 'opacity-100 translate-x-0 scale-100'
-                  : 'opacity-0 translate-x-10 scale-[0.98]'
+              className={`w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)] transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[150ms] ${
+                entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               }`}
             />
           </div>
 
-          {/* Static non-parallaxed anchor used by FullPage single-bottle GSAP flight */}
-          <div
-            id="biteme-hero-bottle-slot"
-            aria-hidden="true"
-            className="absolute left-[37%] top-[28%] w-[27%] h-auto aspect-[532/590] pointer-events-none"
-          />
-
-          {/* Mobile/tablet only (< 1024px). On desktop, FullPage renders ONE single bottle for all 3 stages */}
-          <div
-            ref={bottleParallaxRef}
-            className="lg:hidden absolute left-[37%] top-[28%] w-[27%] h-auto aspect-[532/590] will-change-transform origin-bottom"
-          >
-            {/* Step 2: Bottle descends gently from the top and settles */}
+          {/* Enlarged Floating Ruby Heart Bottle + Halo */}
+          <div className="relative flex items-center justify-center w-full max-h-[340px] sm:max-h-[420px]">
+            <div
+              aria-hidden="true"
+              className={`absolute w-[270px] h-[270px] sm:w-[360px] sm:h-[360px] rounded-full pointer-events-none transition-opacity duration-[1200ms] ease-out delay-[300ms] ${
+                entered ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(220,38,56,0.36) 0%, rgba(160,16,32,0.14) 45%, transparent 72%)',
+                filter: 'blur(28px)',
+              }}
+            />
             <img
-              id="biteme-hero-bottle"
-              src="/assets/biteme/bottle_webp.webp"
+              src="/assets/biteme/bottle.png"
               alt="CHEM BROS BITE ME. faceted ruby heart perfume bottle"
-              width={532}
-              height={590}
+              width={543}
+              height={534}
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-full origin-bottom object-contain drop-shadow-[0_18px_32px_rgba(30,4,8,0.28)] will-change-transform transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[600ms] ${
-                entered
-                  ? 'opacity-100 translate-y-0 rotate-[2deg]'
-                  : 'opacity-0 -translate-y-20 -rotate-[4deg]'
+              className={`relative h-[94%] max-h-[325px] sm:max-h-[400px] w-auto object-contain drop-shadow-[0_26px_44px_rgba(0,0,0,0.65)] transition-opacity duration-[1100ms] ease-out delay-[250ms] biteme-mobile-float ${
+                entered ? 'opacity-100' : 'opacity-0'
               }`}
             />
           </div>
         </div>
 
-        {/* Layer 4: Smooth Bottom White Fade + Subtle Progressive Blur */}
+        {/* Bottom Dock: Scarcity + Timer + Two Action Buttons */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-x-0 bottom-0 h-28 sm:h-36 lg:h-44 z-30"
+          className={`w-full max-w-[380px] sm:max-w-[420px] flex flex-col items-center gap-3.5 mt-4 transition-all duration-[1000ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[400ms] ${
+            entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          }`}
         >
-          {/* Soft masked blur to dissolve the hard cut edge of the branch */}
+          <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif] text-center">
+            Limited Edition · Only 500 Pieces Left
+          </span>
+
+          {/* Segmented Glass Countdown Timer */}
           <div
-            className="absolute inset-0 backdrop-blur-[6px]"
-            style={{
-              WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, black 75%, black 100%)',
-              maskImage:
-                'linear-gradient(to bottom, transparent 0%, black 75%, black 100%)',
-            }}
-          />
-          {/* Smooth multi-stop white gradient melt */}
+            role="timer"
+            aria-live="off"
+            aria-label="Time remaining until drop"
+            className="w-full flex items-center justify-center px-4 py-3 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
+          >
+            {timerUnits.map((unit, idx) => (
+              <React.Fragment key={unit.label}>
+                {idx > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="w-px h-7 bg-white/15 mx-3.5 sm:mx-5"
+                  />
+                )}
+                <div className="flex flex-col items-center min-w-[38px] sm:min-w-[44px]">
+                  <span className="text-xl sm:text-2xl font-semibold text-white tabular-nums tracking-[0.04em] leading-none">
+                    {unit.value}
+                  </span>
+                  <span className="text-[8.5px] uppercase tracking-[0.2em] text-white/55 font-medium mt-1">
+                    {unit.label}
+                  </span>
+                </div>
+              </React.Fragment>
+            ))}
+          </div>
+
+          {/* Two Action Buttons */}
+          <div className="grid grid-cols-2 gap-3 w-full">
+            <button
+              type="button"
+              onClick={scrollToShowcase}
+              className="h-12 sm:h-13 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-xs sm:text-sm font-semibold font-['Montserrat',sans-serif] transition-all cursor-pointer shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
+            >
+              Pre-book Now
+            </button>
+            <button
+              type="button"
+              onClick={scrollToShowcase}
+              className="h-12 sm:h-13 rounded-2xl bg-white/12 hover:bg-white/20 active:scale-[0.98] backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium font-['Montserrat',sans-serif] transition-all cursor-pointer"
+            >
+              Explore
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* =========================================================================
+          DESKTOP HERO STAGE (>= 1024px) — unchanged
+          ========================================================================= */}
+      <div className="hidden lg:block relative w-full h-full max-w-[1920px] mx-auto pointer-events-none select-none">
+        {/* Layer 1: Centered BITE ME. Wordmark */}
+        <div className="absolute left-1/2 -translate-x-1/2 top-[15%] w-[54%] xl:w-[52%] max-w-[880px] h-[38%] z-10">
           <div
-            className="absolute inset-0"
+            ref={wordmarkParallaxRef}
+            className="w-full h-full will-change-transform flex items-center justify-center"
+          >
+            <img
+              src="/assets/biteme/text.png"
+              alt="BITE ME."
+              width={1514}
+              height={504}
+              fetchPriority="high"
+              decoding="async"
+              draggable={false}
+              className={`w-full h-full object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] will-change-transform transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[200ms] ${
+                entered
+                  ? 'opacity-100 translate-y-0 scale-100'
+                  : 'opacity-0 translate-y-6 scale-[0.97]'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Layer 2: Zoomed Full-Bleed Golden Snake & Roses Branch */}
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-[-16%] xl:bottom-[-19%] w-[130%] xl:w-[126%] max-w-none h-auto z-20">
+          <div
+            ref={branchParallaxRef}
+            className="w-full h-auto will-change-transform origin-bottom flex items-end justify-center"
+          >
+            <img
+              src="/assets/biteme/tree.png"
+              alt="Coiled golden serpent over mossy horizontal branch and crimson roses"
+              width={2172}
+              height={724}
+              fetchPriority="high"
+              decoding="async"
+              draggable={false}
+              className={`w-full h-auto object-contain object-bottom will-change-transform transition-all duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                entered
+                  ? 'opacity-100 translate-y-0 scale-100'
+                  : 'opacity-0 translate-y-10 scale-[0.98]'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Layer 3: Enlarged Tilted Ruby Heart Bottle + Warm Crimson Halo */}
+        <div className="absolute left-1/2 -translate-x-1/2 top-[34%] xl:top-[33%] w-[27%] xl:w-[26%] max-w-[460px] aspect-[543/534] z-30">
+          <div
+            aria-hidden="true"
+            className={`absolute inset-[-18%] rounded-full pointer-events-none transition-opacity duration-[1400ms] ease-out delay-[350ms] ${
+              entered ? 'opacity-100' : 'opacity-0'
+            }`}
             style={{
               background:
-                'linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 38%, rgba(255,255,255,0.75) 72%, rgba(255,255,255,0.96) 90%, #FFFFFF 100%)',
+                'radial-gradient(circle, rgba(220,38,56,0.32) 0%, rgba(160,16,32,0.12) 42%, transparent 72%)',
+              filter: 'blur(26px)',
             }}
           />
+
+          <div
+            ref={bottleParallaxRef}
+            className="relative w-full h-full will-change-transform origin-center"
+          >
+            <img
+              id="biteme-hero-bottle"
+              src="/assets/biteme/bottle.png"
+              alt="CHEM BROS BITE ME. faceted ruby heart perfume bottle"
+              width={543}
+              height={534}
+              fetchPriority="high"
+              decoding="async"
+              draggable={false}
+              className={`w-full h-full object-contain rotate-[10.36deg] drop-shadow-[0_28px_48px_rgba(0,0,0,0.62)] transition-opacity duration-[1200ms] ease-out delay-[300ms] ${
+                entered ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Layer 4: Rotating Orbital "LIMITED EDITION" Badge + Center Pre-Book Button */}
+        <div
+          className={`pointer-events-auto absolute right-[6%] top-[24%] z-40 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[500ms] ${
+            entered ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+          }`}
+        >
+          <div className="relative w-[148px] h-[148px] flex items-center justify-center">
+            <svg
+              viewBox="0 0 160 160"
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full biteme-orbit-ring pointer-events-none"
+            >
+              <defs>
+                <path
+                  id="biteme-orbit-path"
+                  d="M 80,80 m -62,0 a 62,62 0 1,1 124,0 a 62,62 0 1,1 -124,0"
+                />
+              </defs>
+              <text
+                fill="#FFFFFF"
+                fontSize="11.5"
+                fontWeight="600"
+                letterSpacing="3.4"
+                className="font-['Montserrat',sans-serif] uppercase"
+              >
+                <textPath href="#biteme-orbit-path" startOffset="0%">
+                  LIMITED EDITION • LIMITED EDITION •
+                </textPath>
+              </text>
+            </svg>
+
+            <button
+              type="button"
+              onClick={scrollToShowcase}
+              aria-label="Pre-book BITE ME. Limited Edition"
+              className="relative w-[82px] h-[82px] rounded-full bg-white/12 hover:bg-white/25 active:scale-95 backdrop-blur-md border border-white/35 text-white font-['Montserrat',sans-serif] font-semibold uppercase tracking-[0.1em] text-[10px] leading-tight flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
+            >
+              <span>Pre-book</span>
+              <ArrowDownRight className="w-3 h-3 opacity-80" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Layer 5: Segmented Glass Countdown + Secondary CTA (bottom-left) */}
+        <div
+          className={`pointer-events-auto flex absolute left-[5%] bottom-8 z-40 items-center gap-3.5 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[650ms] ${
+            entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          }`}
+        >
+          <div
+            role="timer"
+            aria-live="off"
+            aria-label="Time remaining until drop"
+            className="flex items-center px-4 py-2.5 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
+          >
+            {timerUnits.map((unit, idx) => (
+              <React.Fragment key={unit.label}>
+                {idx > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="w-px h-6 bg-white/15 mx-3"
+                  />
+                )}
+                <div className="flex flex-col items-center min-w-[30px]">
+                  <span className="text-base font-semibold text-white tabular-nums tracking-[0.04em] leading-none">
+                    {unit.value}
+                  </span>
+                  <span className="text-[8px] uppercase tracking-[0.2em] text-white/55 font-medium mt-1">
+                    {unit.label}
+                  </span>
+                </div>
+              </React.Fragment>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={scrollToShowcase}
+            className="h-[52px] px-5 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/20 text-[10px] uppercase tracking-[0.18em] text-white font-semibold font-['Montserrat',sans-serif] transition-all cursor-pointer"
+          >
+            Explore
+          </button>
         </div>
       </div>
     </section>
