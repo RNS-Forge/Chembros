@@ -52,6 +52,9 @@ export default function Hero() {
   }, [])
 
   useEffect(() => {
+    // Only run mouse-parallax rAF loop on desktop viewports
+    if (typeof window === 'undefined' || window.innerWidth < 1024) return
+
     const animate = () => {
       currentMouse.current.x +=
         (targetMouse.current.x - currentMouse.current.x) * 0.06
@@ -120,7 +123,7 @@ export default function Hero() {
       aria-labelledby="biteme-hero-title"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full h-[100svh] lg:h-[100dvh] min-h-[600px] lg:min-h-[620px] bg-[#1a0204] text-white overflow-x-clip overflow-y-visible flex items-center justify-center z-20"
+      className="relative w-full h-[100svh] lg:h-[100dvh] min-h-[600px] lg:min-h-[620px] bg-[#1C0501] lg:bg-[#1a0204] text-white overflow-x-clip overflow-y-visible flex items-center justify-center z-20 touch-pan-y"
     >
       <style>{`
         @keyframes biteme-orbit-spin {
@@ -148,10 +151,10 @@ export default function Hero() {
         BITE ME. — CHEM BROS Valentine&apos;s Edition Extrait de Parfum
       </h1>
 
-      {/* Layer 0: Crimson Silk Wave Video Backdrop */}
+      {/* Layer 0: Crimson Silk Wave Video Backdrop (Desktop only — hidden on mobile) */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none"
+        className="hidden lg:block absolute inset-0 z-0 overflow-hidden pointer-events-none select-none"
         style={{
           background:
             'radial-gradient(60% 70% at 50% 45%, #5d050a 0%, #2b0205 60%, #120102 100%)',
@@ -164,8 +167,9 @@ export default function Hero() {
           muted
           playsInline
           preload="auto"
-          className={`w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out ${entered ? 'opacity-100' : 'opacity-0'
-            }`}
+          className={`w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out ${
+            entered ? 'opacity-100' : 'opacity-0'
+          }`}
         />
 
         {/* Subtle cinematic vignette */}
@@ -180,11 +184,48 @@ export default function Hero() {
 
       {/* =========================================================================
           MOBILE & TABLET HERO LAYOUT (< 1024px)
-          Tuned for iPhone 13 / iOS Safari & Brave bottom-bar viewports
+          Smooth touch scrolling + mobiletree nudged up so bottle meets the snake
           ========================================================================= */}
-      <div className="lg:hidden relative z-20 w-full h-full flex flex-col justify-between items-center px-5 pt-[88px] pb-6 sm:px-10 sm:pt-28 sm:pb-10 overflow-hidden">
+      <div className="lg:hidden relative z-20 w-full h-full flex flex-col justify-between items-center px-5 pt-[88px] pb-6 sm:px-10 sm:pt-28 sm:pb-10 overflow-hidden bg-[#1C0501] touch-pan-y">
+        {/* Mobile Exported Rose Petals (1:1 Figma placement behind bottle & branch) */}
+        <img
+          src="/assets/biteme/mobilepet.webp"
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          decoding="async"
+          draggable={false}
+          className={`pointer-events-none select-none absolute inset-0 z-[2] w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out ${
+            entered ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        {/* Mobile Exported Branch & Golden Snake — moved up slightly to meet bottle base */}
+        <img
+          src="/assets/biteme/mobiletree.webp"
+          alt="Coiled golden serpent over mossy branch and crimson roses"
+          fetchPriority="high"
+          decoding="async"
+          draggable={false}
+          className={`pointer-events-none select-none absolute inset-x-0 bottom-[5%] sm:bottom-[6%] z-[4] w-full h-auto object-contain object-bottom transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            entered
+              ? 'opacity-100 translate-y-0'
+              : 'opacity-0 translate-y-6'
+          }`}
+        />
+
+        {/* Subtle bottom fade so timer & buttons stay crisp */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[32%] z-[6]"
+          style={{
+            background:
+              'linear-gradient(to top, rgba(28,5,1,0.92) 0%, rgba(28,5,1,0.5) 45%, rgba(28,5,1,0) 100%)',
+          }}
+        />
+
         {/* Top + Center Group */}
-        <div className="flex-1 w-full flex flex-col items-center justify-center gap-3 sm:gap-6 min-h-0">
+        <div className="relative z-10 flex-1 w-full flex flex-col items-center justify-center gap-3 sm:gap-6 min-h-0 pointer-events-none select-none">
           {/* Wordmark — safely clears fixed navbar */}
           <div className="w-full max-w-[290px] sm:max-w-[440px] flex justify-center shrink-0">
             <img
@@ -195,8 +236,9 @@ export default function Hero() {
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)] transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[150ms] ${entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-                }`}
+              className={`w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)] transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[150ms] ${
+                entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+              }`}
             />
           </div>
 
@@ -204,8 +246,9 @@ export default function Hero() {
           <div className="relative flex items-center justify-center w-full flex-1 min-h-0 max-h-[260px] sm:max-h-[390px]">
             <div
               aria-hidden="true"
-              className={`absolute w-[230px] h-[230px] sm:w-[340px] sm:h-[340px] rounded-full pointer-events-none transition-opacity duration-[1200ms] ease-out delay-[300ms] ${entered ? 'opacity-100' : 'opacity-0'
-                }`}
+              className={`absolute w-[230px] h-[230px] sm:w-[340px] sm:h-[340px] rounded-full pointer-events-none transition-opacity duration-[1200ms] ease-out delay-[300ms] ${
+                entered ? 'opacity-100' : 'opacity-0'
+              }`}
               style={{
                 background:
                   'radial-gradient(circle, rgba(220,38,56,0.36) 0%, rgba(160,16,32,0.14) 45%, transparent 72%)',
@@ -221,16 +264,18 @@ export default function Hero() {
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`relative h-[96%] max-h-[250px] sm:max-h-[380px] w-auto object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.65)] transition-opacity duration-[1100ms] ease-out delay-[250ms] biteme-mobile-float ${entered ? 'opacity-100' : 'opacity-0'
-                }`}
+              className={`relative h-[96%] max-h-[250px] sm:max-h-[380px] w-auto object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.65)] transition-opacity duration-[1100ms] ease-out delay-[250ms] biteme-mobile-float ${
+                entered ? 'opacity-100' : 'opacity-0'
+              }`}
             />
           </div>
         </div>
 
         {/* Bottom Dock: Scarcity + Timer + Two Action Buttons */}
         <div
-          className={`w-full max-w-[380px] sm:max-w-[420px] flex flex-col items-center gap-2.5 sm:gap-3.5 shrink-0 pt-2 transition-all duration-[1000ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[400ms] ${entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-            }`}
+          className={`relative z-20 w-full max-w-[380px] sm:max-w-[420px] flex flex-col items-center gap-2.5 sm:gap-3.5 shrink-0 pt-2 transition-all duration-[1000ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[400ms] ${
+            entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          }`}
         >
           <span className="text-[9.5px] sm:text-[11px] uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif] text-center">
             Limited Edition · Only 500 Pieces Left
@@ -241,7 +286,7 @@ export default function Hero() {
             role="timer"
             aria-live="off"
             aria-label="Time remaining until drop"
-            className="w-full flex items-center justify-center px-4 py-2.5 sm:py-3 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
+            className="w-full flex items-center justify-center px-4 py-2.5 sm:py-3 rounded-2xl bg-black/45 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
           >
             {timerUnits.map((unit, idx) => (
               <React.Fragment key={unit.label}>
@@ -283,7 +328,6 @@ export default function Hero() {
         </div>
       </div>
 
-
       {/* =========================================================================
           DESKTOP HERO STAGE (>= 1024px) — unchanged
           ========================================================================= */}
@@ -302,10 +346,11 @@ export default function Hero() {
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-full object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] will-change-transform transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[200ms] ${entered
+              className={`w-full h-full object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] will-change-transform transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[200ms] ${
+                entered
                   ? 'opacity-100 translate-y-0 scale-100'
                   : 'opacity-0 translate-y-6 scale-[0.97]'
-                }`}
+              }`}
             />
           </div>
         </div>
@@ -324,10 +369,11 @@ export default function Hero() {
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-auto object-contain object-bottom will-change-transform transition-all duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${entered
+              className={`w-full h-auto object-contain object-bottom will-change-transform transition-all duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                entered
                   ? 'opacity-100 translate-y-0 scale-100'
                   : 'opacity-0 translate-y-10 scale-[0.98]'
-                }`}
+              }`}
             />
           </div>
         </div>
@@ -336,8 +382,9 @@ export default function Hero() {
         <div className="absolute left-1/2 -translate-x-1/2 top-[34%] xl:top-[33%] w-[27%] xl:w-[26%] max-w-[460px] aspect-[543/534] z-30">
           <div
             aria-hidden="true"
-            className={`absolute inset-[-18%] rounded-full pointer-events-none transition-opacity duration-[1400ms] ease-out delay-[350ms] ${entered ? 'opacity-100' : 'opacity-0'
-              }`}
+            className={`absolute inset-[-18%] rounded-full pointer-events-none transition-opacity duration-[1400ms] ease-out delay-[350ms] ${
+              entered ? 'opacity-100' : 'opacity-0'
+            }`}
             style={{
               background:
                 'radial-gradient(circle, rgba(220,38,56,0.32) 0%, rgba(160,16,32,0.12) 42%, transparent 72%)',
@@ -358,16 +405,18 @@ export default function Hero() {
               fetchPriority="high"
               decoding="async"
               draggable={false}
-              className={`w-full h-full object-contain rotate-[10.36deg] drop-shadow-[0_28px_48px_rgba(0,0,0,0.62)] transition-opacity duration-[1200ms] ease-out delay-[300ms] ${entered ? 'opacity-100' : 'opacity-0'
-                }`}
+              className={`w-full h-full object-contain rotate-[10.36deg] drop-shadow-[0_28px_48px_rgba(0,0,0,0.62)] transition-opacity duration-[1200ms] ease-out delay-[300ms] ${
+                entered ? 'opacity-100' : 'opacity-0'
+              }`}
             />
           </div>
         </div>
 
         {/* Layer 4: Rotating Orbital "LIMITED EDITION" Badge + Center Pre-Book Button */}
         <div
-          className={`pointer-events-auto absolute right-[6%] top-[24%] z-40 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[500ms] ${entered ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
-            }`}
+          className={`pointer-events-auto absolute right-[6%] top-[24%] z-40 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[500ms] ${
+            entered ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+          }`}
         >
           <div className="relative w-[148px] h-[148px] flex items-center justify-center">
             <svg
@@ -408,8 +457,9 @@ export default function Hero() {
 
         {/* Layer 5: Segmented Glass Countdown + Secondary CTA (bottom-left) */}
         <div
-          className={`pointer-events-auto flex absolute left-[5%] bottom-8 z-40 items-center gap-3.5 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[650ms] ${entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-            }`}
+          className={`pointer-events-auto flex absolute left-[5%] bottom-8 z-40 items-center gap-3.5 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[650ms] ${
+            entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          }`}
         >
           <div
             role="timer"
