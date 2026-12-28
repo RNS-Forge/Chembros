@@ -477,9 +477,9 @@ export default function FullPage() {
     const el = document.getElementById(
       typeof window !== 'undefined' && window.innerWidth < 1024
         ? 'biteme-products-mobile'
-        : 'biteme-products-desktop'
+        : 'biteme-products-desktop-top'
     )
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const isFlagshipSoldOut = Boolean(biteMeProduct && Number(biteMeProduct.stock ?? 0) <= 0)
@@ -635,6 +635,14 @@ export default function FullPage() {
               </p>
             </div>
           </div>
+
+          {/* Scroll anchor right above both desktop product cards so bottles + details frame together */}
+          <div
+            id="biteme-products-desktop-top"
+            aria-hidden="true"
+            className="absolute inset-x-0 pointer-events-none scroll-mt-16"
+            style={{ top: '31.5%' }}
+          />
 
           {/* ── PRODUCT CARD 1 (Left Glass Card: Flagship 50ml) ── */}
           <div
@@ -1124,7 +1132,7 @@ export default function FullPage() {
         </div>
 
         {/* ── MOBILE PRODUCT CARD 1 (50ml) ── */}
-        <div id="biteme-products-mobile" className="relative z-10 flex flex-col gap-5">
+        <div id="biteme-products-mobile" className="relative z-10 flex flex-col gap-5 scroll-mt-[104px]">
           <div
             className="relative w-full rounded-[28px] sm:rounded-[32px] backdrop-blur-md border border-white/10 py-6 px-6 flex items-center justify-center min-h-[270px]"
             style={{

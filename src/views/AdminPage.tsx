@@ -4051,127 +4051,268 @@ export default function AdminPage() {
                 </div>
 
                 {(() => {
-                  const defaultCoupon = DEFAULT_PLATFORM_SETTINGS.coupons?.[0] || {
+                  const defaultBundle = DEFAULT_PLATFORM_SETTINGS.coupons?.[0] || {
                     code: 'MOLECULE4',
                     title: 'Molecule Series 4-Pack Offer',
                     description: 'Buy all 4 distinct bottles (Molecule J, T, X & R) for ₹10,000. Extra items are billed at regular price.',
+                    discount_type: 'bundle' as const,
                     bundle_price: 10000,
                     required_slugs: [...MOLECULE_SERIES_SLUGS],
                     max_sets_per_order: 1,
                     active: true,
                     is_public: true,
                   }
-                  const activeCoupon =
-                    Array.isArray(settingsForm.coupons) && settingsForm.coupons.length > 0
-                      ? settingsForm.coupons[0]
-                      : defaultCoupon
+                  const defaultPercent = DEFAULT_PLATFORM_SETTINGS.coupons?.[1] || {
+                    code: 'SAVE10',
+                    title: '10% Off Molecule 50ml Bottles',
+                    description: 'Get 10% off on 50ml bottles of Molecule J, T, X & R. Other products stay at regular price.',
+                    discount_type: 'percentage' as const,
+                    discount_percent: 10,
+                    required_volume_ml: 50,
+                    bundle_price: 0,
+                    required_slugs: [...MOLECULE_SERIES_SLUGS],
+                    active: true,
+                    is_public: true,
+                  }
 
-                  const updatePrimaryCoupon = (patch: Partial<typeof activeCoupon>) => {
-                    const nextCoupon = {
-                      ...activeCoupon,
-                      ...patch,
-                      required_slugs: [...MOLECULE_SERIES_SLUGS],
-                      max_sets_per_order: 1,
-                    }
-                    const rest = Array.isArray(settingsForm.coupons) ? settingsForm.coupons.slice(1) : []
+                  const existing = Array.isArray(settingsForm.coupons) ? settingsForm.coupons : []
+                  const bundleCoupon =
+                    existing.find((c) => c.discount_type !== 'percentage') || defaultBundle
+                  const percentCoupon =
+                    existing.find((c) => c.discount_type === 'percentage') || defaultPercent
+
+                  const updateCouponAt = (
+                    kind: 'bundle' | 'percentage',
+                    patch: Partial<typeof bundleCoupon>
+                  ) => {
+                    const nextBundle =
+                      kind === 'bundle'
+                        ? {
+                            ...bundleCoupon,
+                            ...patch,
+                            discount_type: 'bundle' as const,
+                            required_slugs: [...MOLECULE_SERIES_SLUGS],
+                            max_sets_per_order: 1,
+                          }
+                        : bundleCoupon
+                    const nextPercent =
+                      kind === 'percentage'
+                        ? {
+                            ...percentCoupon,
+                            ...patch,
+                            discount_type: 'percentage' as const,
+                            required_volume_ml: 50,
+                            bundle_price: 0,
+                            required_slugs: [...MOLECULE_SERIES_SLUGS],
+                          }
+                        : percentCoupon
                     setSettingsForm({
                       ...settingsForm,
-                      coupons: [nextCoupon, ...rest],
+                      coupons: [nextBundle, nextPercent],
                     })
                   }
 
                   const disabled = settingsForm.enable_coupons === false
 
                   return (
-                    <div className={`space-y-4 text-xs ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className={`space-y-6 text-xs ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
+                      {/* Coupon 1: 4-Pack Bundle (₹10,000) */}
+                      <div className="p-4 sm:p-5 rounded-2xl bg-[#faf8fd] border border-[#dcd0ee] space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-[#4a2e70] uppercase tracking-wider text-[11px]">
+                            Coupon 1 — 4-Bottle Bundle Price
+                          </span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white border border-[#dcd0ee] text-[#4a2e70]">
+                            All 4 Distinct Bottles Required
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                          <div>
+                            <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                              Coupon Code
+                            </label>
+                            <input
+                              type="text"
+                              value={bundleCoupon.code}
+                              onChange={(e) =>
+                                updateCouponAt('bundle', {
+                                  code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+                                })
+                              }
+                              placeholder="MOLECULE4"
+                              className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 font-mono uppercase font-bold tracking-wider text-black focus:outline-none focus:border-black"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                              4-Bottle Bundle Price (₹)
+                            </label>
+                            <input
+                              type="number"
+                              min="1"
+                              value={bundleCoupon.bundle_price}
+                              onChange={(e) =>
+                                updateCouponAt('bundle', {
+                                  bundle_price: Math.max(1, Number(e.target.value) || 0),
+                                })
+                              }
+                              className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 font-mono font-semibold text-black focus:outline-none focus:border-black"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2">
+                            <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                              Offer Title
+                            </label>
+                            <input
+                              type="text"
+                              value={bundleCoupon.title}
+                              onChange={(e) => updateCouponAt('bundle', { title: e.target.value })}
+                              placeholder="Molecule Series 4-Pack Offer"
+                              className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 text-black focus:outline-none focus:border-black"
+                            />
+                          </div>
+                        </div>
+
                         <div>
                           <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
-                            Coupon Code
+                            Offer Description (Shown in Checkout Offers Modal)
                           </label>
                           <input
                             type="text"
-                            value={activeCoupon.code}
-                            onChange={(e) =>
-                              updatePrimaryCoupon({
-                                code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
-                              })
-                            }
-                            placeholder="MOLECULE4"
-                            className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 font-mono uppercase font-bold tracking-wider text-black focus:outline-none focus:border-black"
+                            value={bundleCoupon.description || ''}
+                            onChange={(e) => updateCouponAt('bundle', { description: e.target.value })}
+                            className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 text-black focus:outline-none focus:border-black"
                           />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-6">
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={bundleCoupon.active !== false}
+                              onChange={(e) => updateCouponAt('bundle', { active: e.target.checked })}
+                              className="w-4 h-4 accent-[#4a2e70]"
+                            />
+                            <span className="font-semibold text-neutral-800">Offer Active</span>
+                          </label>
+
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={bundleCoupon.is_public !== false}
+                              onChange={(e) => updateCouponAt('bundle', { is_public: e.target.checked })}
+                              className="w-4 h-4 accent-[#4a2e70]"
+                            />
+                            <span className="font-semibold text-neutral-800">
+                              Show in Top Band, Gift Box &amp; Checkout Offers
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Coupon 2: 10% Off 50ml Molecule Bottles */}
+                      <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-emerald-900 uppercase tracking-wider text-[11px]">
+                            Coupon 2 — Percentage Off (50ml Bottles Only)
+                          </span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-800">
+                            Molecule J, T, X &amp; R (50ml)
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                          <div>
+                            <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                              Coupon Code
+                            </label>
+                            <input
+                              type="text"
+                              value={percentCoupon.code}
+                              onChange={(e) =>
+                                updateCouponAt('percentage', {
+                                  code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+                                })
+                              }
+                              placeholder="SAVE10"
+                              className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 font-mono uppercase font-bold tracking-wider text-black focus:outline-none focus:border-black"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                              Discount (%)
+                            </label>
+                            <input
+                              type="number"
+                              min="1"
+                              max="100"
+                              value={percentCoupon.discount_percent ?? 10}
+                              onChange={(e) =>
+                                updateCouponAt('percentage', {
+                                  discount_percent: Math.min(100, Math.max(1, Number(e.target.value) || 0)),
+                                })
+                              }
+                              className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 font-mono font-semibold text-black focus:outline-none focus:border-black"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2">
+                            <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
+                              Offer Title
+                            </label>
+                            <input
+                              type="text"
+                              value={percentCoupon.title}
+                              onChange={(e) => updateCouponAt('percentage', { title: e.target.value })}
+                              placeholder="10% Off Molecule 50ml Bottles"
+                              className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 text-black focus:outline-none focus:border-black"
+                            />
+                          </div>
                         </div>
 
                         <div>
                           <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
-                            4-Bottle Bundle Price (₹)
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            value={activeCoupon.bundle_price}
-                            onChange={(e) =>
-                              updatePrimaryCoupon({ bundle_price: Math.max(1, Number(e.target.value) || 0) })
-                            }
-                            className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 font-mono font-semibold text-black focus:outline-none focus:border-black"
-                          />
-                        </div>
-
-                        <div className="sm:col-span-2">
-                          <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
-                            Offer Title
+                            Offer Description (Shown in Checkout Offers Modal)
                           </label>
                           <input
                             type="text"
-                            value={activeCoupon.title}
-                            onChange={(e) => updatePrimaryCoupon({ title: e.target.value })}
-                            placeholder="Molecule Series 4-Pack Offer"
-                            className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 text-black focus:outline-none focus:border-black"
+                            value={percentCoupon.description || ''}
+                            onChange={(e) => updateCouponAt('percentage', { description: e.target.value })}
+                            className="w-full px-3 py-2.5 rounded-xl bg-white border border-neutral-300 text-black focus:outline-none focus:border-black"
                           />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-6">
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={percentCoupon.active !== false}
+                              onChange={(e) => updateCouponAt('percentage', { active: e.target.checked })}
+                              className="w-4 h-4 accent-emerald-700"
+                            />
+                            <span className="font-semibold text-neutral-800">Offer Active</span>
+                          </label>
+
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={percentCoupon.is_public !== false}
+                              onChange={(e) => updateCouponAt('percentage', { is_public: e.target.checked })}
+                              className="w-4 h-4 accent-emerald-700"
+                            />
+                            <span className="font-semibold text-neutral-800">
+                              Show in Top Band, Gift Box &amp; Checkout Offers
+                            </span>
+                          </label>
                         </div>
                       </div>
 
-                      <div>
-                        <label className="block text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
-                          Offer Description (Shown in Checkout Offers Modal)
-                        </label>
-                        <input
-                          type="text"
-                          value={activeCoupon.description || ''}
-                          onChange={(e) => updatePrimaryCoupon({ description: e.target.value })}
-                          className="w-full px-3 py-2.5 rounded-xl bg-neutral-50 border border-neutral-300 text-black focus:outline-none focus:border-black"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-6 pt-1">
-                        <label className="flex items-center gap-2 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={activeCoupon.active !== false}
-                            onChange={(e) => updatePrimaryCoupon({ active: e.target.checked })}
-                            className="w-4 h-4 accent-[#4a2e70]"
-                          />
-                          <span className="font-semibold text-neutral-800">Offer Active</span>
-                        </label>
-
-                        <label className="flex items-center gap-2 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={activeCoupon.is_public !== false}
-                            onChange={(e) => updatePrimaryCoupon({ is_public: e.target.checked })}
-                            className="w-4 h-4 accent-[#4a2e70]"
-                          />
-                          <span className="font-semibold text-neutral-800">
-                            Show in Checkout &ldquo;Available Offers&rdquo;
-                          </span>
-                          <span className="text-[10px] text-neutral-500">
-                            (uncheck for private code-only sharing)
-                          </span>
-                        </label>
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-[#faf8fd] border border-[#dcd0ee] text-[11px] text-[#4a2e70]">
-                        <strong>Locked Eligibility Rule:</strong> Strictly applies to <strong>1 complete set</strong> of all 4 distinct bottles (<strong>Molecule J, Molecule T, Molecule X &amp; Molecule R</strong>). Missing any bottle blocks the coupon; extra quantities or any 5th product are charged at regular price. Server re-verifies every order before Cashfree payment.
+                      <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 text-[11px] text-neutral-700">
+                        <strong>Strict Eligibility &amp; Anti-Misuse:</strong> Only one coupon applies per order. <strong>{bundleCoupon.code}</strong> requires all 4 distinct bottles (J, T, X &amp; R) and caps at 1 set. <strong>{percentCoupon.code}</strong> applies {percentCoupon.discount_percent ?? 10}% off strictly on <strong>50ml Molecule J, T, X &amp; R</strong> bottles; Discovery Archive, Urai, Bite Me, and 10ml variants stay at full price. Server re-verifies every order before Cashfree payment.
                       </div>
                     </div>
                   )

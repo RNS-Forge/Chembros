@@ -100,6 +100,7 @@ export default function CheckoutPage() {
     name: i.product.name,
     price: i.product.price,
     quantity: i.quantity,
+    volume_ml: i.product.volume_ml,
   }))
 
   const availableOffers = couponsEnabled
@@ -468,7 +469,7 @@ export default function CheckoutPage() {
     <div className="w-full min-h-screen bg-[#FAFAF9] flex flex-col items-center">
       <NavBar />
 
-      <main className="w-full max-w-[1583px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 pt-20 sm:pt-28 pb-16 flex-1">
+      <main className="w-full max-w-[1583px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 pt-[108px] sm:pt-32 pb-16 flex-1">
         {/* Navigation Breadcrumb Bar */}
         <div className="mb-6 sm:mb-8 flex items-center justify-between">
           <Link
@@ -642,11 +643,11 @@ export default function CheckoutPage() {
           <div className="lg:col-span-7 bg-white border border-black/5 rounded-3xl p-5 sm:p-7 md:p-9 shadow-xs space-y-6">
             
             {/* Step 1: Contact Header */}
-            <div className="flex items-center justify-between border-b border-black/5 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 pb-3">
               <h2 className="font-['Cinzel',serif] text-base sm:text-lg font-bold tracking-wider uppercase text-black">
                 {isAuthenticated ? '1. Delivery & Contact' : 'Delivery & Client Information'}
               </h2>
-              <span className="text-[10px] font-mono tracking-widest text-emerald-700 uppercase bg-emerald-50 px-2.5 py-1 rounded-md font-semibold">
+              <span className="text-[10px] font-mono tracking-widest text-emerald-700 uppercase bg-emerald-50 px-2.5 py-1 rounded-md font-semibold whitespace-nowrap shrink-0">
                 {settings.default_courier || 'Blue Dart Express'}
               </span>
             </div>
@@ -713,20 +714,22 @@ export default function CheckoutPage() {
               
                 {/* SAVED ADDRESS PROFILE OPTION FOR SIGNED-IN CLIENTS */}
                 {isAuthenticated && user?.shipping_address && !useNewAddress && (
-                  <div className="p-5 sm:p-6 rounded-2xl border-2 border-black bg-neutral-50/70 relative">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start gap-3">
-                        <div className="w-5 h-5 rounded-full border-2 border-black flex items-center justify-center mt-0.5">
+                  <div className="p-4 sm:p-6 rounded-2xl border-2 border-black bg-neutral-50/70 relative">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="w-5 h-5 shrink-0 rounded-full border-2 border-black flex items-center justify-center mt-0.5">
                           <div className="w-2.5 h-2.5 bg-black rounded-full" />
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-black uppercase tracking-wider">{user.name || 'Recipient'}</span>
-                            <span className="px-2 py-0.5 bg-black text-white text-[9px] uppercase font-mono tracking-widest rounded-full">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="text-xs font-bold text-black uppercase tracking-wider leading-snug">
+                              {user.name || 'Recipient'}
+                            </span>
+                            <span className="px-2 py-0.5 bg-black text-white text-[9px] uppercase font-mono tracking-widest rounded-full whitespace-nowrap shrink-0">
                               Saved Primary
                             </span>
                           </div>
-                          <p className="text-xs text-neutral-700 mt-1.5 font-medium leading-relaxed">
+                          <p className="text-xs text-neutral-700 mt-1.5 font-medium leading-relaxed break-words">
                             {user.shipping_address}
                           </p>
                           {(user.city || user.state || user.pincode) && (
@@ -741,7 +744,7 @@ export default function CheckoutPage() {
                           )}
                         </div>
                       </div>
-                      <Home className="w-4 h-4 text-neutral-400" />
+                      <Home className="w-4 h-4 text-neutral-400 shrink-0 mt-0.5" />
                     </div>
 
                     <button
@@ -954,36 +957,36 @@ export default function CheckoutPage() {
 
                 {/* STEP 2: PAYMENT METHOD (PREPAID ONLY) */}
                 <div className="pt-4 border-t border-black/5">
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h3 className="font-['Cinzel',serif] text-sm font-bold tracking-wider uppercase text-black">
                       2. Payment Method
                     </h3>
-                    <span className="text-[10px] font-mono text-neutral-400 uppercase">ONLINE PREPAID ONLY</span>
+                    <span className="text-[10px] font-mono text-neutral-400 uppercase whitespace-nowrap shrink-0">ONLINE PREPAID ONLY</span>
                   </div>
 
                   <div className="space-y-3">
                     {/* Method: Online Pre-Payment via Cashfree */}
-                    <div className="p-4 rounded-2xl border border-black bg-neutral-50 ring-1 ring-black flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-black border border-neutral-200 shadow-2xs">
+                    <div className="p-4 rounded-2xl border border-black bg-neutral-50 ring-1 ring-black flex items-center justify-between gap-3">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                        <div className="w-9 h-9 shrink-0 rounded-full bg-white flex items-center justify-center text-black border border-neutral-200 shadow-2xs">
                           <CreditCard className="w-4 h-4" />
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-xs font-bold text-black uppercase tracking-wider">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <h4 className="text-xs font-bold text-black uppercase tracking-wider leading-snug">
                               Online Pre-Payment (Cashfree Gateway)
                             </h4>
-                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase font-semibold">
+                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase font-semibold whitespace-nowrap shrink-0">
                               100% Secure
                             </span>
                           </div>
-                          <p className="text-[11px] text-neutral-500 mt-0.5">
-                            UPI (GPay, PhonePe, Paytm), Credit & Debit Cards, NetBanking
+                          <p className="text-[11px] text-neutral-500 mt-0.5 leading-snug">
+                            UPI (GPay, PhonePe, Paytm), Credit &amp; Debit Cards, NetBanking
                           </p>
                         </div>
                       </div>
-                      <div className="w-4 h-4 rounded-full border border-black bg-black text-white flex items-center justify-center">
-                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      <div className="w-5 h-5 shrink-0 rounded-full border border-black bg-black text-white flex items-center justify-center">
+                        <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                     </div>
 
@@ -1379,7 +1382,7 @@ export default function CheckoutPage() {
                         )}
                       </div>
 
-                      {/* 4-Bottle Checklist */}
+                      {/* Bottle Eligibility Grid */}
                       <div className="grid grid-cols-2 gap-1.5">
                         {offer.checklist.map((row) => (
                           <div
@@ -1399,7 +1402,11 @@ export default function CheckoutPage() {
                             >
                               {row.in_cart ? '✓' : ''}
                             </span>
-                            <span className="truncate">{row.label}</span>
+                            <span className="truncate">
+                              {offer.discount_type === 'percentage'
+                                ? `${row.label} (${offer.required_volume_ml || 50}ml)`
+                                : row.label}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -1412,7 +1419,9 @@ export default function CheckoutPage() {
                         ) : (
                           <>
                             <span className="text-neutral-600 leading-snug">
-                              Add {offer.missing_labels.join(', ')} to unlock.
+                              {offer.discount_type === 'percentage'
+                                ? `Add any ${offer.required_volume_ml || 50}ml Molecule bottle to unlock ${offer.discount_percent || 10}% off.`
+                                : `Add ${offer.missing_labels.join(', ')} to unlock.`}
                             </span>
                             <Link
                               to="/fragrances"
@@ -1431,7 +1440,7 @@ export default function CheckoutPage() {
             )}
 
             <p className="text-[10px] text-neutral-400 leading-relaxed pt-1 border-t border-black/5">
-              Valid strictly on 1 complete set of the 4 distinct Molecule Series bottles per order. Extra quantities or other products are billed at regular price.
+              One coupon per order. Percentage offers apply strictly to 50ml Molecule Series bottles (J, T, X &amp; R); bundle offers apply to 1 complete set of all 4 distinct bottles. Other items are billed at regular price.
             </p>
           </div>
         </div>

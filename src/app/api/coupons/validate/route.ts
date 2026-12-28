@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       getPlatformSettingsServer(),
       supabaseAdmin
         .from('products')
-        .select('id, slug, name, price')
+        .select('id, slug, name, price, volume_ml')
         .in('id', productIds),
     ])
 
@@ -64,6 +64,7 @@ export async function POST(req: Request) {
         name: dbProd.name,
         price: Number(dbProd.price) || 0,
         quantity,
+        volume_ml: Number(dbProd.volume_ml) || 50,
       })
     }
 

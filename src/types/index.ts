@@ -170,6 +170,9 @@ export interface CouponConfig {
   code: string
   title: string
   description?: string
+  discount_type?: 'bundle' | 'percentage'
+  discount_percent?: number
+  required_volume_ml?: number
   bundle_price: number
   required_slugs: string[]
   max_sets_per_order?: number
@@ -258,9 +261,22 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
       code: 'MOLECULE4',
       title: 'Molecule Series 4-Pack Offer',
       description: 'Buy all 4 distinct bottles (Molecule J, T, X & R) for ₹10,000. Extra items are billed at regular price.',
+      discount_type: 'bundle',
       bundle_price: 10000,
       required_slugs: ['molecule-j', 'molecule-t', 'molecule-x', 'molecule-r'],
       max_sets_per_order: 1,
+      active: true,
+      is_public: true,
+    },
+    {
+      code: 'SAVE10',
+      title: '10% Off Molecule 50ml Bottles',
+      description: 'Get 10% off on 50ml bottles of Molecule J, T, X & R. Other products stay at regular price.',
+      discount_type: 'percentage',
+      discount_percent: 10,
+      required_volume_ml: 50,
+      bundle_price: 0,
+      required_slugs: ['molecule-j', 'molecule-t', 'molecule-x', 'molecule-r'],
       active: true,
       is_public: true,
     },

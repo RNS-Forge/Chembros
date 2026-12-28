@@ -242,77 +242,70 @@ export default function NavBar({
 
       {/* Drawer Panel */}
       <aside
-        className={`md:hidden fixed top-0 left-0 bottom-0 w-[82%] max-w-[340px] bg-white z-[120] shadow-2xl flex flex-col justify-between py-6 px-6 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`md:hidden fixed top-0 left-0 bottom-0 w-[84%] max-w-[340px] bg-white z-[120] shadow-2xl flex flex-col justify-between py-5 px-5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex flex-col">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Close Icon Header */}
-          <div className="flex justify-end pb-4">
+          <div className="flex items-center justify-between pb-4 shrink-0">
+            <img
+              src={(cmlogo as any)?.src || cmlogo}
+              alt="Chembros"
+              className="h-5 w-auto object-contain"
+            />
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="p-1 text-black/80 hover:text-black active:scale-90 transition-transform cursor-pointer"
+              className="p-1.5 -mr-1.5 rounded-full text-black/80 hover:text-black hover:bg-neutral-100 active:scale-90 transition-all cursor-pointer"
               aria-label="Close Navigation Menu"
             >
               <X className="w-5 h-5 stroke-[1.8]" />
             </button>
           </div>
 
-          {/* Navigation Links */}
-          <nav className="flex flex-col space-y-4 pt-1 font-['Montserrat',sans-serif] uppercase tracking-wider text-xs sm:text-[13px]">
-            {/* Auth / Account Link */}
+          {/* Scrollable Navigation Links */}
+          <nav className="flex-1 overflow-y-auto flex flex-col font-['Montserrat',sans-serif] uppercase tracking-wider text-xs pr-0.5">
+            {/* Auth / Account Card */}
             {currentUser ? (
-              <div className="flex flex-col border-b border-black/5 pb-3">
-                <div className="flex items-center justify-between">
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-2 text-left"
-                  >
-                    <div className="w-7 h-7 rounded-full bg-black text-white text-[10px] flex items-center justify-center font-bold">
-                      {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'C'}
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-black font-semibold tracking-wide text-xs">
-                        {currentUser.name?.split(' ')[0] || 'My Account'}
-                      </span>
-                      <span className="text-[10px] text-black/40 font-mono lowercase">
-                        {currentUser.email}
-                      </span>
-                    </div>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMobileMenuOpen(false)
-                      logout()
-                    }}
-                    className="text-[10px] text-rose-600 font-mono tracking-widest pl-2 cursor-pointer"
-                  >
-                    LOGOUT
-                  </button>
-                </div>
+              <div className="flex flex-col border-b border-black/8 pb-4 mb-2">
+                <Link
+                  to="/dashboard"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center gap-3 text-left min-w-0"
+                >
+                  <div className="w-9 h-9 shrink-0 rounded-full bg-black text-white text-xs flex items-center justify-center font-bold">
+                    {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'C'}
+                  </div>
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span className="text-black font-semibold tracking-wide text-xs truncate">
+                      {currentUser.name || 'My Account'}
+                    </span>
+                    <span className="text-[10px] text-black/45 font-mono lowercase truncate">
+                      {currentUser.email}
+                    </span>
+                  </div>
+                </Link>
 
-                <div className="grid grid-cols-3 gap-2 mt-3 pt-2 border-t border-black/5 text-[10px] font-mono tracking-wider">
+                <div className="grid grid-cols-3 gap-2 mt-3.5 text-[10px] font-mono tracking-wide">
                   <Link
                     to="/dashboard?tab=orders"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="py-1.5 px-2 rounded-lg bg-neutral-100 text-black text-center hover:bg-neutral-200 transition-colors"
+                    className="py-2.5 px-1.5 rounded-xl bg-neutral-100 text-black flex items-center justify-center text-center whitespace-nowrap hover:bg-neutral-200 transition-colors font-medium"
                   >
                     MY ORDERS
                   </Link>
                   <Link
                     to="/dashboard?tab=repurchase"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="py-1.5 px-2 rounded-lg bg-neutral-100 text-black text-center hover:bg-neutral-200 transition-colors"
+                    className="py-2.5 px-1.5 rounded-xl bg-neutral-100 text-black flex items-center justify-center text-center whitespace-nowrap hover:bg-neutral-200 transition-colors font-medium"
                   >
-                    PURCHASE AGAIN
+                    BUY AGAIN
                   </Link>
                   <Link
                     to="/dashboard?tab=overview"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="py-1.5 px-2 rounded-lg bg-black text-white text-center hover:bg-neutral-800 transition-colors"
+                    className="py-2.5 px-1.5 rounded-xl bg-black text-white flex items-center justify-center text-center whitespace-nowrap hover:bg-neutral-800 transition-colors font-semibold"
                   >
                     DASHBOARD
                   </Link>
@@ -322,136 +315,112 @@ export default function NavBar({
               <Link
                 to="/login"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-left font-normal text-black tracking-widest hover:text-black/60 transition-colors py-1 border-b border-black/5 pb-3"
+                className="text-left font-semibold text-black tracking-widest hover:text-black/60 transition-colors py-3 border-b border-black/8 mb-2"
               >
                 LOGIN / REGISTER
               </Link>
             )}
 
-            {/* Direct Shop Link */}
-            <Link
-              to="/fragrances"
-              className="text-black hover:text-black/60 transition-colors py-1"
-            >
-              ALL FRAGRANCES
-            </Link>
-
-            {/* Urai Product Link */}
-            <Link
-              to="/fragrances/discovery-archive-urai"
-              className="text-black hover:text-black/60 transition-colors py-1"
-            >
-              URAI
-            </Link>
-
-            {/* Nested Sub-links */}
-            <div className="pl-4 flex flex-col space-y-3 font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] text-xs uppercase tracking-wider text-black/80">
-              <Link to="/fragrances" className="hover:text-black transition-colors">
-                MOLECULE SERIES
+            {/* Primary Navigation — Clean Flat Hierarchy */}
+            <div className="flex flex-col divide-y divide-black/5">
+              <Link
+                to="/fragrances"
+                className="text-black hover:text-black/60 transition-colors py-3.5 font-medium"
+              >
+                ALL FRAGRANCES
               </Link>
-              <Link to="/fragrances" className="hover:text-black transition-colors">
+
+              <Link
+                to="/fragrances/the-discovery-archive"
+                className="text-black hover:text-black/60 transition-colors py-3.5 font-medium"
+              >
                 DISCOVERY ARCHIVE
               </Link>
-            </div>
 
-            {/* Collapsible Accordion: COLLECTIONS */}
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => toggleAccordion('collections')}
-                className="w-full flex items-center justify-between text-left text-black hover:text-black/60 transition-colors py-1"
-              >
-                <span>COLLECTIONS</span>
-                {openAccordion === 'collections' ? (
-                  <Minus className="w-3.5 h-3.5" />
-                ) : (
-                  <Plus className="w-3.5 h-3.5" />
-                )}
-              </button>
-
-              {openAccordion === 'collections' && (
-                <div className="pl-4 pt-2.5 flex flex-col space-y-2.5 font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] text-xs uppercase tracking-wider text-black/70 animate-in fade-in duration-200">
-                  <Link to="/fragrances/molecule-x" className="hover:text-black">
-                    Molecule X // Floral
-                  </Link>
-                  <Link to="/fragrances/molecule-t" className="hover:text-black">
-                    Molecule T // Amber
-                  </Link>
-                  <Link to="/fragrances/molecule-j" className="hover:text-black">
-                    Molecule J // Citrus
-                  </Link>
-                  <Link to="/fragrances/molecule-r" className="hover:text-black">
-                    Molecule R // Woody
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Collapsible Accordion: GIFTING */}
-            <div>
-              <button
-                type="button"
-                onClick={() => toggleAccordion('gifting')}
-                className="w-full flex items-center justify-between text-left text-black hover:text-black/60 transition-colors py-1"
-              >
-                <span>GIFTING</span>
-                {openAccordion === 'gifting' ? (
-                  <Minus className="w-3.5 h-3.5" />
-                ) : (
-                  <Plus className="w-3.5 h-3.5" />
-                )}
-              </button>
-
-              {openAccordion === 'gifting' && (
-                <div className="pl-4 pt-2.5 flex flex-col space-y-2.5 font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] text-xs uppercase tracking-wider text-black/70 animate-in fade-in duration-200">
-                  <Link to="/fragrances/the-discovery-archive" className="hover:text-black">
-                    THE DISCOVERY ARCHIVE
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Our Story / Heritage Link */}
-            <Link
-              to="/our-story"
-              className="text-black hover:text-black/60 transition-colors py-1"
-            >
-              OUR STORY
-            </Link>
-
-            {/* Contact Us Link */}
-            <Link
-              to="/contact"
-              className="text-black hover:text-black/60 transition-colors py-1"
-            >
-              CONTACT US
-            </Link>
-
-            {/* Admin portal if applicable */}
-            {currentUser?.role === 'admin' && !isAdminPage && (
               <Link
-                to="/admin"
-                className="text-black font-semibold flex items-center gap-1.5 hover:text-black/60 transition-colors py-1"
+                to="/fragrances/discovery-archive-urai"
+                className="text-black hover:text-black/60 transition-colors py-3.5 font-medium"
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>ADMIN PORTAL</span>
+                URAI
               </Link>
-            )}
+
+              {/* Collapsible Accordion: COLLECTIONS */}
+              <div className="py-3.5">
+                <button
+                  type="button"
+                  onClick={() => toggleAccordion('collections')}
+                  className="w-full flex items-center justify-between text-left text-black hover:text-black/60 transition-colors font-medium cursor-pointer"
+                >
+                  <span>COLLECTIONS</span>
+                  {openAccordion === 'collections' ? (
+                    <Minus className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                </button>
+
+                {openAccordion === 'collections' && (
+                  <div className="pl-3.5 pt-3 flex flex-col space-y-2.5 text-[11px] uppercase tracking-wider text-black/70 animate-in fade-in duration-200">
+                    <Link to="/fragrances/molecule-x" className="hover:text-black py-0.5">
+                      Molecule X 
+                    </Link>
+                    <Link to="/fragrances/molecule-t" className="hover:text-black py-0.5">
+                      Molecule T
+                    </Link>
+                    <Link to="/fragrances/molecule-j" className="hover:text-black py-0.5">
+                      Molecule J
+                    </Link>
+                    <Link to="/fragrances/molecule-r" className="hover:text-black py-0.5">
+                      Molecule R
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                to="/our-story"
+                className="text-black hover:text-black/60 transition-colors py-3.5 font-medium"
+              >
+                OUR STORY
+              </Link>
+
+              <Link
+                to="/contact"
+                className="text-black hover:text-black/60 transition-colors py-3.5 font-medium"
+              >
+                CONTACT US
+              </Link>
+
+              {/* Admin portal if applicable */}
+              {currentUser?.role === 'admin' && !isAdminPage && (
+                <Link
+                  to="/admin"
+                  className="text-black font-semibold flex items-center gap-2 hover:text-black/60 transition-colors py-3.5"
+                >
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>ADMIN PORTAL</span>
+                </Link>
+              )}
+            </div>
           </nav>
         </div>
 
-        {/* Drawer Footer Info */}
-        <div className="pt-6 border-t border-black/5 flex flex-col space-y-2">
-          <Link
-            to="/our-story"
-            className="text-[11px] font-mono tracking-widest text-black/50 hover:text-black uppercase"
-          >
-            ABOUT CHEMBROS
-          </Link>
-          <div className="text-[9px] font-mono text-black/35 uppercase tracking-widest">
-            MADURAI · CHENNAI BIO FLORA · 2026
+        {/* Bottom Pinned Logout Button (Signed-In Users) */}
+        {currentUser && (
+          <div className="pt-4 mt-2 border-t border-black/8 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileMenuOpen(false)
+                logout()
+              }}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.98] border border-rose-200 text-rose-600 text-xs font-mono font-semibold uppercase tracking-widest transition-all cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Logout</span>
+            </button>
           </div>
-        </div>
+        )}
       </aside>
 
       {/* =========================================================================

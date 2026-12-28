@@ -66,21 +66,22 @@ export default function OfferGiftWidget() {
   }
 
   return (
-    <div className="md:hidden font-['Montserrat',sans-serif]">
-      {/* Floating Gift Button (Bottom-Right, Mobile Only) */}
+    <div className="font-['Montserrat',sans-serif]">
+      {/* Floating Gift Button (Bottom-Right, Mobile & Desktop) */}
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label="View coupon offer"
-        className="fixed bottom-5 right-4 z-[95] w-12 h-12 rounded-full bg-white border border-black/10 shadow-[0_8px_24px_rgba(0,0,0,0.16)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-label="View coupon offers"
+        aria-expanded={isOpen}
+        className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-[95] w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border border-black/10 shadow-[0_8px_24px_rgba(0,0,0,0.16)] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
       >
         <img
           src="/assets/icons/gift-offer.png"
           alt="Offer Gift"
-          width={28}
-          height={28}
+          width={32}
+          height={32}
           draggable={false}
-          className="w-7 h-7 object-contain select-none"
+          className="w-7 h-7 sm:w-8 sm:h-8 object-contain select-none"
         />
         <span
           aria-hidden="true"
@@ -93,16 +94,16 @@ export default function OfferGiftWidget() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Coupon Offer"
+          aria-label="Coupon Offers"
           onClick={() => setIsOpen(false)}
-          className="fixed inset-0 z-[140] bg-black/40 backdrop-blur-[1px] flex items-end justify-end p-4 pb-20 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[140] bg-black/40 backdrop-blur-[1px] flex items-end justify-end p-4 pb-20 sm:p-6 sm:pb-24 animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[300px] bg-white rounded-2xl border border-black/10 shadow-[0_18px_45px_rgba(0,0,0,0.22)] p-4 space-y-3 animate-in zoom-in-95 slide-in-from-bottom-2 duration-150"
+            className="w-full max-w-[310px] sm:max-w-[340px] max-h-[75vh] overflow-y-auto bg-white rounded-2xl border border-black/10 shadow-[0_18px_45px_rgba(0,0,0,0.22)] p-4 space-y-3 animate-in zoom-in-95 slide-in-from-bottom-2 duration-150"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/5">
               <div className="flex items-center gap-2">
                 <img
                   src="/assets/icons/gift-offer.png"
@@ -113,7 +114,7 @@ export default function OfferGiftWidget() {
                   className="w-5 h-5 object-contain shrink-0"
                 />
                 <span className="text-[11px] font-bold uppercase tracking-wider text-black">
-                  Special Offer
+                  {activeCoupons.length > 1 ? `Special Offers (${activeCoupons.length})` : 'Special Offer'}
                 </span>
               </div>
               <button
@@ -127,25 +128,43 @@ export default function OfferGiftWidget() {
             </div>
 
             {/* Active Coupon Cards */}
-            <div className="space-y-2.5">
-              {activeCoupons.map((coupon) => {
+            <div className="space-y-3 divide-y divide-black/5">
+              {activeCoupons.map((coupon, idx) => {
                 const isCopied = copiedCode === coupon.code
+                const isPercentage = coupon.discount_type === 'percentage'
                 const shortList =
                   coupon.required_slugs.length === 4
                     ? 'J, T, X & R'
-                    : coupon.required_slugs.map((s) => getMoleculeLabel(s).replace(/^Molecule\s+/i, '')).join(', ')
+                    : coupon.required_slugs
+                        .map((s) => getMoleculeLabel(s).replace(/^Molecule\s+/i, ''))
+                        .join(', ')
 
                 return (
-                  <div key={coupon.code} className="space-y-2">
+                  <div key={coupon.code} className={`space-y-2 ${idx > 0 ? 'pt-3' : ''}`}>
                     <div className="space-y-0.5">
                       <p className="text-xs font-semibold text-black leading-snug">
-                        {coupon.title || 'Molecule Series 4-Pack Offer'}
+                        {coupon.title ||
+                          (isPercentage
+                            ? `${coupon.discount_percent || 10}% Off Molecule ${coupon.required_volume_ml || 50}ml Bottles`
+                            : 'Molecule Series 4-Pack Offer')}
                       </p>
                       <p className="text-[11px] text-neutral-600 leading-snug">
-                        Get Molecule {shortList} together for{' '}
-                        <span className="font-semibold text-black">
-                          ₹{Number(coupon.bundle_price).toLocaleString('en-IN')}
-                        </span>
+                        {isPercentage ? (
+                          <>
+                            Get{' '}
+                            <span className="font-semibold text-black">
+                              {coupon.discount_percent || 10}% off
+                            </span>{' '}
+                            on {coupon.required_volume_ml || 50}ml bottles of Molecule {shortList}
+                          </>
+                        ) : (
+                          <>
+                            Get Molecule {shortList} together for{' '}
+                            <span className="font-semibold text-black">
+                              ₹{Number(coupon.bundle_price).toLocaleString('en-IN')}
+                            </span>
+                          </>
+                        )}
                       </p>
                     </div>
 
@@ -176,14 +195,14 @@ export default function OfferGiftWidget() {
                         )}
                       </button>
                     </div>
-
-                    <p className="text-[10.5px] font-medium text-neutral-500 leading-tight">
-                      Use this code while checkout
-                    </p>
                   </div>
                 )
               })}
             </div>
+
+            <p className="text-[10.5px] font-medium text-neutral-500 leading-tight">
+              Use this code while checkout
+            </p>
 
             <Link
               to="/fragrances"

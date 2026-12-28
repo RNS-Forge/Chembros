@@ -76,23 +76,41 @@ export default function CartDrawer() {
               name: i.product.name,
               price: i.product.price,
               quantity: i.quantity,
+              volume_ml: i.product.volume_ml,
             }))
-            const offer = getCouponOffersPreview(lineItems, settings)[0]
-            if (!offer || offer.present_slugs.length === 0) return null
-            return (
-              <div className="px-6 py-2.5 bg-[#faf8fd] border-b border-[#e8dff5] text-[11px] flex items-center gap-2 text-[#4a2e70]">
-                <Tag className="w-3.5 h-3.5 shrink-0" />
-                {offer.eligible ? (
+            const offers = getCouponOffersPreview(lineItems, settings)
+            if (offers.length === 0) return null
+            const bestEligible = offers
+              .filter((o) => o.eligible)
+              .sort((a, b) => b.potential_discount - a.potential_discount)[0]
+            const lockedBundle = offers.find((o) => o.discount_type === 'bundle' && !o.eligible && o.present_slugs.length > 0)
+
+            if (bestEligible) {
+              return (
+                <div className="px-6 py-2.5 bg-[#faf8fd] border-b border-[#e8dff5] text-[11px] flex items-center gap-2 text-[#4a2e70]">
+                  <Tag className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    All 4 Molecule bottles in bag! Apply <strong className="font-mono">{offer.code}</strong> at checkout to save <strong>₹{offer.potential_discount.toLocaleString('en-IN')}</strong>.
+                    Apply <strong className="font-mono">{bestEligible.code}</strong> at checkout to save <strong>₹{bestEligible.potential_discount.toLocaleString('en-IN')}</strong>!
+                    {lockedBundle && (
+                      <> Or add <strong>{lockedBundle.missing_labels.join(', ')}</strong> for <strong>{lockedBundle.code}</strong>.</>
+                    )}
                   </span>
-                ) : (
+                </div>
+              )
+            }
+
+            if (lockedBundle) {
+              return (
+                <div className="px-6 py-2.5 bg-[#faf8fd] border-b border-[#e8dff5] text-[11px] flex items-center gap-2 text-[#4a2e70]">
+                  <Tag className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    Add <strong>{offer.missing_labels.join(', ')}</strong> to unlock <strong className="font-mono">{offer.code}</strong> (all 4 for ₹{offer.bundle_price.toLocaleString('en-IN')}).
+                    Add <strong>{lockedBundle.missing_labels.join(', ')}</strong> to unlock <strong className="font-mono">{lockedBundle.code}</strong> (all 4 for ₹{lockedBundle.bundle_price.toLocaleString('en-IN')}).
                   </span>
-                )}
-              </div>
-            )
+                </div>
+              )
+            }
+
+            return null
           })()}
 
           {/* Cart Item List */}

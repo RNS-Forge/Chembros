@@ -104,7 +104,10 @@ export default function Hero() {
   }
 
   const scrollToShowcase = () => {
-    const target = document.getElementById('buy-biteme')
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024
+    const target = document.getElementById(
+      isDesktop ? 'biteme-products-desktop-top' : 'biteme-products-mobile'
+    )
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
@@ -200,14 +203,14 @@ export default function Hero() {
           }`}
         />
 
-        {/* Mobile Exported Branch & Golden Snake — moved up slightly to meet bottle base */}
+        {/* Mobile Exported Branch & Golden Snake — slightly lowered for iPhone 13 */}
         <img
           src="/assets/biteme/mobiletree.webp"
           alt="Coiled golden serpent over mossy branch and crimson roses"
           fetchPriority="high"
           decoding="async"
           draggable={false}
-          className={`pointer-events-none select-none absolute inset-x-0 bottom-[5%] sm:bottom-[6%] z-[4] w-full h-auto object-contain object-bottom transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`pointer-events-none select-none absolute inset-x-0 bottom-[2%] sm:bottom-[5%] z-[4] w-full h-auto object-contain object-bottom transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
             entered
               ? 'opacity-100 translate-y-0'
               : 'opacity-0 translate-y-6'

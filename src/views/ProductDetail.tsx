@@ -18,6 +18,9 @@ import { CleanProductImage } from '../lib/image-cleaner'
 import { trackViewItem } from '../lib/analytics'
 import {
   getArchiveOptionPillLabel,
+  getBiteMeSizePillLabel,
+  isBiteMePreOrder,
+  isBiteMeTravelVariant,
   isDiscoveryArchiveBase,
   isDiscoveryArchiveOption,
   isHiddenFromMainCatalog,
@@ -180,6 +183,17 @@ export default function ProductDetail() {
     const matched = list.find((p) => String(p.id) === String(normalizedId) || p.slug === String(normalizedId)) || null
     if (!matched) return { base: null, options: [], selectedId: null }
 
+    // Pair Bite Me 50ml & 10ml Pre-Order variants under "Select Bottle Size"
+    if (isBiteMePreOrder(matched)) {
+      const biteMeVariants = list
+        .filter((p) => isBiteMePreOrder(p))
+        .sort((a, b) => Number(isBiteMeTravelVariant(a)) - Number(isBiteMeTravelVariant(b)))
+      if (biteMeVariants.length > 1) {
+        return { base: biteMeVariants[0], options: biteMeVariants, selectedId: matched.id }
+      }
+      return { base: matched, options: [], selectedId: null }
+    }
+
     const isMatchedOption = isDiscoveryArchiveOption(matched)
     const isMatchedArchive = isDiscoveryArchiveBase(matched)
     if (!isMatchedOption && !isMatchedArchive) {
@@ -275,10 +289,29 @@ export default function ProductDetail() {
 
           let canonicalProduct = activeDetail
           if (activeDetail) {
+            const isDetailBiteMe = isBiteMePreOrder(activeDetail)
             const isDetailOption = isDiscoveryArchiveOption(activeDetail)
             const isDetailArchive = isDiscoveryArchiveBase(activeDetail)
 
-            if (isDetailOption || isDetailArchive) {
+            if (isDetailBiteMe) {
+              const biteMeVariants = allProducts
+                .filter((p) => isBiteMePreOrder(p))
+                .sort((a, b) => Number(isBiteMeTravelVariant(a)) - Number(isBiteMeTravelVariant(b)))
+
+              if (biteMeVariants.length > 1) {
+                setArchiveOptions(biteMeVariants)
+                setSelectedOptionId((prev) => {
+                  if (prev !== null && biteMeVariants.some((o) => String(o.id) === String(prev))) {
+                    return prev
+                  }
+                  return activeDetail.id
+                })
+                canonicalProduct = biteMeVariants[0]
+              } else {
+                setArchiveOptions([])
+                setSelectedOptionId(null)
+              }
+            } else if (isDetailOption || isDetailArchive) {
               const baseArchive = allProducts.find((p) => isDiscoveryArchiveBase(p)) || activeDetail
               const linkedOpts = allProducts
                 .filter((p) => isDiscoveryArchiveOption(p) && String(p.id) !== String(baseArchive.id))
@@ -815,14 +848,22 @@ export default function ProductDetail() {
               {(archiveOptions.length > 1 || !isPouchOnly) && (
                 <div>
                   <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-neutral-500 block mb-2">
-                    {archiveOptions.length > 1 ? 'Choose Your Option' : 'Select Bottle Size'}
+                    {isBiteMePreOrder(displayProduct) || archiveOptions.length <= 1
+                      ? 'Select Bottle Size'
+                      : 'Choose Your Option'}
                   </span>
                   {archiveOptions.length > 1 ? (
-                    <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Choose Your Option">
+                    <div
+                      className="flex flex-wrap items-center gap-2.5"
+                      role="group"
+                      aria-label={isBiteMePreOrder(displayProduct) ? 'Select Bottle Size' : 'Choose Your Option'}
+                    >
                       {archiveOptions.map((opt) => {
                         const isSelected = String(opt.id) === String(displayProduct.id)
                         const isBase = !isDiscoveryArchiveOption(opt)
-                        const pillLabel = getArchiveOptionPillLabel(opt, isBase)
+                        const pillLabel = isBiteMePreOrder(opt)
+                          ? getBiteMeSizePillLabel(opt)
+                          : getArchiveOptionPillLabel(opt, isBase)
                         const outOfStock = Number(opt.stock ?? 0) <= 0
                         return (
                           <button
@@ -847,7 +888,11 @@ export default function ProductDetail() {
                   ) : (
                     <div className="flex items-center gap-2">
                       <div className="px-4 py-2 rounded-full text-xs font-mono tracking-wider uppercase bg-black text-white shadow-xs font-semibold cursor-default">
-                        {isArchive ? '4 × 3ml Extrait Archive' : '50ml Signature'}
+                        {isBiteMePreOrder(displayProduct)
+                          ? getBiteMeSizePillLabel(displayProduct)
+                          : isArchive
+                          ? '4 × 3ml Extrait Archive'
+                          : '50ml Signature'}
                       </div>
                     </div>
                   )}

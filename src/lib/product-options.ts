@@ -30,6 +30,35 @@ export function isPreOrderProduct(product?: Partial<Product> | null): boolean {
 }
 
 /**
+ * Identifies Bite Me Pre-Order variants (50ml flagship & 10ml travel) so they link
+ * together under the "Select Bottle Size" switcher on their Product Details page.
+ */
+export function isBiteMePreOrder(product?: Partial<Product> | null): boolean {
+  if (!isPreOrderProduct(product)) return false
+  const slug = (product?.slug || '').trim().toLowerCase()
+  const name = (product?.name || '').trim().toLowerCase()
+  return slug.startsWith('bite-me') || name.includes('bite me')
+}
+
+export function isBiteMeTravelVariant(product?: Partial<Product> | null): boolean {
+  if (!product) return false
+  const slug = (product.slug || '').trim().toLowerCase()
+  const name = (product.name || '').trim().toLowerCase()
+  return (
+    slug.includes('10ml') ||
+    slug.includes('travel') ||
+    name.includes('10ml') ||
+    name.includes('10 ml') ||
+    name.includes('travel') ||
+    Number(product.volume_ml) === 10
+  )
+}
+
+export function getBiteMeSizePillLabel(product?: Partial<Product> | null): string {
+  return isBiteMeTravelVariant(product) ? '10ml Bottle' : '50ml Bottle'
+}
+
+/**
  * STRICT explicit linking check:
  * A product is ONLY linked as a Discovery Archive option when the admin explicitly
  * sets its placement to "Linked Card" (Edition Option / legacy Bundle Option)

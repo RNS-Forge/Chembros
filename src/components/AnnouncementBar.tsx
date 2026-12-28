@@ -22,16 +22,28 @@ export function useAnnouncementMessages() {
         ? 'J, T, X & R'
         : coupon.required_slugs.map((s) => getMoleculeLabel(s).replace(/^Molecule\s+/i, '')).join(', ')
 
-    const priceText = `₹${Number(coupon.bundle_price).toLocaleString('en-IN')}`
-    const text = `Get all ${coupon.required_slugs.length} Molecule Series bottles (${shortList}) for ${priceText}`
+    if (coupon.discount_type === 'percentage') {
+      const pct = Number(coupon.discount_percent) || 10
+      const vol = coupon.required_volume_ml || 50
+      items.push({
+        id: `coupon-${coupon.code}`,
+        tag: `${pct}% OFF`,
+        text: `Get ${pct}% off on ${vol}ml Molecule Series bottles (${shortList})`,
+        code: coupon.code,
+        href: '/fragrances',
+      })
+    } else {
+      const priceText = `₹${Number(coupon.bundle_price).toLocaleString('en-IN')}`
+      const text = `Get all ${coupon.required_slugs.length} Molecule Series bottles (${shortList}) for ${priceText}`
 
-    items.push({
-      id: `coupon-${coupon.code}`,
-      tag: 'CRAZY OFFER',
-      text,
-      code: coupon.code,
-      href: '/fragrances',
-    })
+      items.push({
+        id: `coupon-${coupon.code}`,
+        tag: 'CRAZY OFFER',
+        text,
+        code: coupon.code,
+        href: '/fragrances',
+      })
+    }
   }
 
   if (

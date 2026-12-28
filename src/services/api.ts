@@ -1562,12 +1562,14 @@ export interface CreateOrderPayload {
 
 export async function validateCouponApi(
   code: string,
-  items: { product_id: number | string; slug?: string; name?: string; price: number; quantity: number }[]
+  items: { product_id: number | string; slug?: string; name?: string; price: number; quantity: number; volume_ml?: number }[]
 ): Promise<{
   valid: boolean
   code: string
   title: string
   description: string
+  discount_type: 'bundle' | 'percentage'
+  discount_percent?: number
   bundle_price: number
   raw_subtotal: number
   eligible_subtotal: number
