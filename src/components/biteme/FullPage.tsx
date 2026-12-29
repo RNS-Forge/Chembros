@@ -9,7 +9,7 @@ import Hero from './Hero'
 import { useCart } from '../../context/CartContext'
 import { getProductsApi } from '../../services/api'
 import { trackViewItem } from '../../lib/analytics'
-import { isPreOrderProduct } from '../../lib/product-options'
+import { isBiteMePreOrder, isBiteMeTravelVariant } from '../../lib/product-options'
 import type { Product } from '../../types'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -81,31 +81,18 @@ export default function FullPage() {
       .then((products) => {
         if (!active || !Array.isArray(products)) return
 
-        const isTravelMatch = (p: Product) => {
-          const slug = (p.slug || '').toLowerCase()
-          const name = (p.name || '').toLowerCase()
+        const biteMeCandidates = products.filter((p) => {
+          const slug = (p.slug || '').trim().toLowerCase()
+          const name = (p.name || '').trim().toLowerCase()
           return (
-            slug === 'bite-me-10ml' ||
-            slug === 'bite-me-travel' ||
-            slug === 'bite-me-molecule-x' ||
-            (isPreOrderProduct(p) &&
-              (Number(p.volume_ml) === 10 || name.includes('10ml') || name.includes('10 ml') || name.includes('travel')))
-          )
-        }
-
-        const isFlagshipMatch = (p: Product) => {
-          const slug = (p.slug || '').toLowerCase()
-          const name = (p.name || '').toLowerCase()
-          if (isTravelMatch(p)) return false
-          return (
-            slug === 'bite-me' ||
-            slug === 'bite-me-50ml' ||
+            isBiteMePreOrder(p) ||
+            slug.startsWith('bite-me') ||
             name.includes('bite me')
           )
-        }
+        })
 
-        const found50 = products.find(isFlagshipMatch) || null
-        const found10 = products.find(isTravelMatch) || null
+        const found10 = biteMeCandidates.find((p) => isBiteMeTravelVariant(p)) || null
+        const found50 = biteMeCandidates.find((p) => !isBiteMeTravelVariant(p)) || null
 
         if (found50) {
           setBiteMeProduct(found50)
@@ -661,7 +648,7 @@ export default function FullPage() {
           {/* Pop-out Ruby Heart Bottle overlapping Left Card */}
           <img
             src={ASSETS.cardBottleLeft}
-            alt="CHEM BROS BITE ME. 50ml ruby heart perfume bottle"
+            alt="CHEM BROS BITE ME 50ml bottle"
             width={629}
             height={618}
             loading="lazy"
@@ -701,7 +688,7 @@ export default function FullPage() {
 
             <img
               src={ASSETS.cardBottleRight}
-              alt="CHEM BROS Molecule X 10ml travel spray"
+              alt="CHEM BROS BITE ME 10ml bottle"
               width={220}
               height={580}
               loading="lazy"
@@ -752,7 +739,7 @@ export default function FullPage() {
                   className="uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
                   style={{ fontSize: '0.7cqw' }}
                 >
-                  Limited Edition · 50 ml
+                  Limited Edition · 50ml Bottle
                 </span>
                 <span
                   className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/80 font-medium font-['Montserrat',sans-serif]"
@@ -767,7 +754,7 @@ export default function FullPage() {
                   className="text-white font-semibold font-['Montserrat',sans-serif] tracking-tight leading-none"
                   style={{ fontSize: '1.75cqw' }}
                 >
-                  BITE ME.
+                  BITE ME
                 </h3>
                 <span
                   className="text-white font-semibold font-['Montserrat',sans-serif] tabular-nums leading-none"
@@ -790,12 +777,12 @@ export default function FullPage() {
                 className="text-white/50 font-normal font-['Montserrat',sans-serif] truncate"
                 style={{ fontSize: '0.76cqw' }}
               >
-                Numbered collector bottle · Priority dispatch
+                50ml collector bottle
               </span>
               <div className="flex items-center gap-[0.6cqw] shrink-0">
                 <button
                   type="button"
-                  onClick={() => handleViewProduct(biteMeProduct, 'BITE ME. (50 ml)')}
+                  onClick={() => handleViewProduct(biteMeProduct, 'BITE ME 50ml bottle')}
                   className="bg-transparent hover:bg-white/12 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
                   style={{
                     width: '6.8cqw',
@@ -809,7 +796,7 @@ export default function FullPage() {
                 <button
                   type="button"
                   disabled={isFlagshipSoldOut}
-                  onClick={() => handlePreBook(biteMeProduct, 'BITE ME. (50 ml)')}
+                  onClick={() => handlePreBook(biteMeProduct, 'BITE ME 50ml bottle')}
                   className="bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.35)] disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     width: '12.5cqw',
@@ -840,7 +827,7 @@ export default function FullPage() {
                   className="uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
                   style={{ fontSize: '0.7cqw' }}
                 >
-                  Travel Edition · 10 ml
+                  Travel Edition · 10ml Bottle
                 </span>
                 <span
                   className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/80 font-medium font-['Montserrat',sans-serif]"
@@ -855,7 +842,7 @@ export default function FullPage() {
                   className="text-white font-semibold font-['Montserrat',sans-serif] tracking-tight leading-none"
                   style={{ fontSize: '1.75cqw' }}
                 >
-                  Molecule X
+                  BITE ME
                 </h3>
                 <span
                   className="text-white font-semibold font-['Montserrat',sans-serif] tabular-nums leading-none"
@@ -878,12 +865,12 @@ export default function FullPage() {
                 className="text-white/50 font-normal font-['Montserrat',sans-serif] truncate"
                 style={{ fontSize: '0.76cqw' }}
               >
-                TSA-friendly 10 ml vial
+                Pocket-friendly 10ml bottle
               </span>
               <div className="flex items-center gap-[0.55cqw] shrink-0">
                 <button
                   type="button"
-                  onClick={() => handleViewProduct(travelProduct, 'Molecule X (10 ml)')}
+                  onClick={() => handleViewProduct(travelProduct, 'BITE ME 10ml bottle')}
                   className="bg-transparent hover:bg-white/12 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center"
                   style={{
                     width: '6.2cqw',
@@ -897,7 +884,7 @@ export default function FullPage() {
                 <button
                   type="button"
                   disabled={isTravelSoldOut}
-                  onClick={() => handlePreBook(travelProduct, 'BITE ME. — Molecule X (10 ml)')}
+                  onClick={() => handlePreBook(travelProduct, 'BITE ME 10ml bottle')}
                   className="bg-white/15 hover:bg-white/25 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     width: '11.5cqw',
@@ -1142,14 +1129,14 @@ export default function FullPage() {
           >
             <img
               src={ASSETS.cardBottleLeft}
-              alt="CHEM BROS BITE ME. 50ml ruby heart perfume bottle"
+              alt="CHEM BROS BITE ME 50ml bottle"
               className="w-[68%] max-w-[260px] h-auto object-contain rotate-[4.7deg] -my-2 drop-shadow-[0_24px_38px_rgba(0,0,0,0.65)]"
             />
           </div>
           <div className="space-y-3 rounded-[24px] bg-[#140302]/82 backdrop-blur-md border border-white/12 p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
-                Limited Edition · 50 ml
+                Limited Edition · 50ml Bottle
               </span>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/45 border border-white/20 text-white/90 text-[10px] font-medium">
                 100 already pre-booked
@@ -1157,7 +1144,7 @@ export default function FullPage() {
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-white text-2xl font-semibold tracking-tight leading-none">
-                BITE ME.
+                BITE ME
               </h3>
               <span className="text-white text-xl font-semibold tabular-nums leading-none">
                 {flagshipPrice}
@@ -1168,12 +1155,12 @@ export default function FullPage() {
             </p>
             <div className="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-xs text-white/70">
-                Numbered collector bottle · Priority dispatch
+                50ml collector bottle · Priority dispatch
               </span>
               <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => handleViewProduct(biteMeProduct, 'BITE ME. (50 ml)')}
+                  onClick={() => handleViewProduct(biteMeProduct, 'BITE ME 50ml bottle')}
                   className="px-5 h-12 rounded-2xl bg-black/45 hover:bg-white/15 active:scale-[0.98] text-white text-sm font-medium border border-white/35 transition-all cursor-pointer shrink-0"
                 >
                   View
@@ -1181,7 +1168,7 @@ export default function FullPage() {
                 <button
                   type="button"
                   disabled={isFlagshipSoldOut}
-                  onClick={() => handlePreBook(biteMeProduct, 'BITE ME. (50 ml)')}
+                  onClick={() => handlePreBook(biteMeProduct, 'BITE ME 50ml bottle')}
                   className="flex-1 sm:w-44 h-12 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-sm font-semibold transition-all cursor-pointer shadow-[0_10px_24px_rgba(0,0,0,0.35)] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isFlagshipSoldOut ? 'Sold Out' : 'Pre-book Now'}
@@ -1202,14 +1189,14 @@ export default function FullPage() {
           >
             <img
               src={ASSETS.cardBottleRight}
-              alt="CHEM BROS Molecule X 10ml travel spray"
+              alt="CHEM BROS BITE ME 10ml bottle"
               className="h-[250px] w-auto object-contain drop-shadow-[0_24px_38px_rgba(0,0,0,0.75)]"
             />
           </div>
           <div className="space-y-3 rounded-[24px] bg-[#140302]/82 backdrop-blur-md border border-white/12 p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
-                Travel Edition · 10 ml
+                Travel Edition · 10ml Bottle
               </span>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/45 border border-white/20 text-white/90 text-[10px] font-medium">
                 100 already pre-booked
@@ -1217,7 +1204,7 @@ export default function FullPage() {
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-white text-2xl font-semibold tracking-tight leading-none">
-                Molecule X
+                BITE ME
               </h3>
               <span className="text-white text-xl font-semibold tabular-nums leading-none">
                 {travelPrice}
@@ -1228,12 +1215,12 @@ export default function FullPage() {
             </p>
             <div className="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-xs text-white/70">
-                TSA-friendly 10 ml vial
+                Pocket-friendly 10ml bottle
               </span>
               <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => handleViewProduct(travelProduct, 'Molecule X (10 ml)')}
+                  onClick={() => handleViewProduct(travelProduct, 'BITE ME 10ml bottle')}
                   className="px-5 h-12 rounded-2xl bg-black/45 hover:bg-white/15 active:scale-[0.98] text-white text-sm font-medium border border-white/35 transition-all cursor-pointer shrink-0"
                 >
                   View
@@ -1241,7 +1228,7 @@ export default function FullPage() {
                 <button
                   type="button"
                   disabled={isTravelSoldOut}
-                  onClick={() => handlePreBook(travelProduct, 'BITE ME. — Molecule X (10 ml)')}
+                  onClick={() => handlePreBook(travelProduct, 'BITE ME 10ml bottle')}
                   className="flex-1 sm:w-44 h-12 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white text-sm font-medium border border-white/30 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isTravelSoldOut ? 'Sold Out' : 'Pre-book Now'}

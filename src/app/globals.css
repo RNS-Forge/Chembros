@@ -229,7 +229,7 @@ body {
 }
 
 .animate-announcement-ltr {
-  animation: announcement-marquee-ltr 34s linear infinite;
+  animation: announcement-marquee-ltr 144s linear infinite;
   will-change: transform;
 }
 

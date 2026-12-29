@@ -75,6 +75,9 @@ export default function AnnouncementBar({ dimmed = false }: AnnouncementBarProps
   // Repeat enough times per half-track so wide 4K monitors never show an empty gap
   const repeatedHalf = [...items, ...items, ...items, ...items]
 
+  // Keep a calm, consistent reading speed regardless of how many offers are active
+  const durationSeconds = repeatedHalf.length * 12
+
   return (
     <div
       role="region"
@@ -83,7 +86,10 @@ export default function AnnouncementBar({ dimmed = false }: AnnouncementBarProps
         dimmed ? 'opacity-20 pointer-events-none' : 'opacity-100 pointer-events-auto'
       }`}
     >
-      <div className="flex w-max animate-announcement-ltr items-center">
+      <div
+        className="flex w-max animate-announcement-ltr items-center"
+        style={{ animationDuration: `${durationSeconds}s` }}
+      >
         {[0, 1].map((halfIdx) => (
           <div
             key={halfIdx}

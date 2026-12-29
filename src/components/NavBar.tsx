@@ -4,8 +4,8 @@ import { Link, useLocation } from 'react-router-dom'
 import cmlogo from '../assets/blacklogo.png'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
-import AnnouncementBar, { useAnnouncementMessages } from './AnnouncementBar'
 import OfferGiftWidget from './OfferGiftWidget'
+import OfferWelcomePopup from './OfferWelcomePopup'
 import {
   User,
   Package,
@@ -37,8 +37,6 @@ export default function NavBar({
   const location = useLocation()
   const { totalItems, openCart } = useCart()
   const { user, openAuthModal, logout, isAuthModalOpen, openProfileModal } = useAuth()
-  const announcementItems = useAnnouncementMessages()
-  const hasAnnouncementBar = announcementItems.length > 0
 
   const isAuthRoute =
     location.pathname === '/auth' ||
@@ -152,17 +150,10 @@ export default function NavBar({
   return (
     <>
       {/* =========================================================================
-          SLIM BLACK TOP OFFER MARQUEE BAND (Above Navbar)
-          ========================================================================= */}
-      <AnnouncementBar dimmed={isAuthModalOpen} />
-
-      {/* =========================================================================
           MOBILE NAVBAR HEADER (Screens < 768px)
           ========================================================================= */}
       <header
-        className={`md:hidden fixed left-0 w-full h-[58px] bg-white/95 backdrop-blur-md border-b border-black/5 z-[100] px-4 flex items-center justify-between pointer-events-auto transition-[top] duration-300 ${
-          hasAnnouncementBar ? 'top-[30px]' : 'top-0'
-        }`}
+        className="md:hidden fixed top-0 left-0 w-full h-[58px] bg-white/95 backdrop-blur-md border-b border-black/5 z-[100] px-4 flex items-center justify-between pointer-events-auto"
       >
         <div className="flex items-center gap-3">
           {/* Hamburger Trigger */}
@@ -427,11 +418,7 @@ export default function NavBar({
           DESKTOP & TABLET NAVBAR PILL (Screens >= 768px)
           ========================================================================= */}
       <header
-        className={`hidden md:block fixed left-0 right-0 pointer-events-none z-[100] transition-all duration-500 ${
-          hasAnnouncementBar
-            ? 'top-[calc(30px+0.875rem)] sm:top-[calc(30px+1.25rem)] lg:top-[calc(30px+1.5rem)]'
-            : 'top-4 sm:top-6 lg:top-8'
-        } ${
+        className={`hidden md:block fixed top-4 sm:top-6 lg:top-8 left-0 right-0 pointer-events-none z-[100] transition-all duration-500 ${
           isAuthModalOpen
             ? 'opacity-20 scale-95 blur-xs pointer-events-none'
             : 'opacity-100 scale-100 blur-none'
@@ -693,8 +680,11 @@ export default function NavBar({
         </div>
       </header>
 
-      {/* Mobile Bottom-Right Floating Gift Offer Widget */}
+      {/* Floating Gift Offer Widget (Desktop & Mobile) */}
       <OfferGiftWidget />
+
+      {/* Welcome Single-Offer Popup (SAVE10) */}
+      <OfferWelcomePopup />
     </>
   )
 }
