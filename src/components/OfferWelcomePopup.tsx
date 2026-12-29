@@ -9,7 +9,11 @@ import { useAuth } from '../context/AuthContext'
 import { getConfiguredCoupons, getMoleculeLabel } from '../lib/coupon-engine'
 
 const POPUP_SESSION_KEY = 'chembros_save10_popup_dismissed_v1'
+const HERO_ANIMATED_KEY = 'chembros_hero_animated'
 const POPUP_DELAY_MS = 1500
+const POST_INTRO_DELAY_MS = 1200
+const BITE_ME_DELAY_MS = 2400
+const HERO_WAIT_FALLBACK_MS = 7500
 
 export default function OfferWelcomePopup() {
   const location = useLocation()
@@ -53,7 +57,10 @@ export default function OfferWelcomePopup() {
     }
   }, [])
 
-  // Show once per session after a short 1.5s welcome delay
+  // Show once per session:
+  // - On desktop home page (`/`), wait for the opening hero animation (`hero-animation-complete`) to finish first
+  // - On `/bite-me`, wait for its hero entrance animation to settle
+  // - On mobile or other pages, show after a short welcome delay
   useEffect(() => {
     if (!mounted || isHiddenRoute || !featuredCoupon || isCartOpen || isAuthModalOpen) {
       return
@@ -67,12 +74,54 @@ export default function OfferWelcomePopup() {
       // continue if sessionStorage is unavailable
     }
 
-    const timer = window.setTimeout(() => {
-      setIsOpen(true)
-    }, POPUP_DELAY_MS)
+    let showTimer: number | null = null
+    let fallbackTimer: number | null = null
+    let listeningForHero = false
 
-    return () => window.clearTimeout(timer)
-  }, [mounted, isHiddenRoute, featuredCoupon?.code, isCartOpen, isAuthModalOpen])
+    const scheduleOpen = (delayMs: number) => {
+      if (showTimer !== null) return
+      showTimer = window.setTimeout(() => {
+        setIsOpen(true)
+      }, delayMs)
+    }
+
+    const onHeroComplete = () => {
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer)
+        fallbackTimer = null
+      }
+      scheduleOpen(POST_INTRO_DELAY_MS)
+    }
+
+    const isDesktop = window.innerWidth >= 768
+    const isHomePage = path === '/' || path === ''
+    const isBiteMePage = path.startsWith('/bite-me')
+
+    let heroAlreadyAnimated = false
+    try {
+      heroAlreadyAnimated = sessionStorage.getItem(HERO_ANIMATED_KEY) === 'true'
+    } catch {
+      heroAlreadyAnimated = false
+    }
+
+    if (isDesktop && isHomePage && !heroAlreadyAnimated) {
+      listeningForHero = true
+      window.addEventListener('hero-animation-complete', onHeroComplete, { once: true })
+      fallbackTimer = window.setTimeout(onHeroComplete, HERO_WAIT_FALLBACK_MS)
+    } else if (isBiteMePage) {
+      scheduleOpen(BITE_ME_DELAY_MS)
+    } else {
+      scheduleOpen(POPUP_DELAY_MS)
+    }
+
+    return () => {
+      if (listeningForHero) {
+        window.removeEventListener('hero-animation-complete', onHeroComplete)
+      }
+      if (showTimer !== null) window.clearTimeout(showTimer)
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
+    }
+  }, [mounted, isHiddenRoute, featuredCoupon?.code, isCartOpen, isAuthModalOpen, path])
 
   // Close if user opens cart or auth modal while popup is visible
   useEffect(() => {
