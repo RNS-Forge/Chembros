@@ -247,9 +247,9 @@ export default function Hero() {
 
       {/* =========================================================================
           MOBILE & TABLET HERO LAYOUT (< 1024px)
-          GPU-friendly layers + isolated timer for smooth iPhone 13 scrolling
+          Bottle lifted + branch dropped slightly so the snake head stays visible
           ========================================================================= */}
-      <div className="lg:hidden relative z-20 w-full h-full flex flex-col justify-between items-center px-5 pt-[88px] pb-6 sm:px-10 sm:pt-28 sm:pb-10 overflow-hidden bg-[#1C0501] touch-pan-y">
+      <div className="lg:hidden relative z-20 w-full h-full flex flex-col justify-between items-center px-5 pt-[84px] pb-6 sm:px-10 sm:pt-28 sm:pb-10 overflow-hidden bg-[#1C0501] touch-pan-y">
         {/* Layer 0 (Mobile): Dedicated Mobile Background Image */}
         <img
           src={BG_MOBILE}
@@ -273,7 +273,7 @@ export default function Hero() {
           className="pointer-events-none select-none absolute inset-0 z-[2] w-full h-full object-cover object-center transform-gpu"
         />
 
-        {/* Mobile Exported Branch & Golden Snake */}
+        {/* Mobile Exported Branch & Golden Snake — lowered so the snake head is clear */}
         <img
           src="/assets/biteme/mobiletree.webp"
           alt="Coiled golden serpent over mossy branch and crimson roses"
@@ -281,23 +281,23 @@ export default function Hero() {
           loading="eager"
           decoding="sync"
           draggable={false}
-          className="pointer-events-none select-none absolute inset-x-0 bottom-[2%] sm:bottom-[5%] z-[4] w-full h-auto object-contain object-bottom transform-gpu"
+          className="pointer-events-none select-none absolute inset-x-0 bottom-[-3%] sm:bottom-[-1%] z-[4] w-full h-auto object-contain object-bottom transform-gpu"
         />
 
         {/* Subtle bottom fade so timer & buttons stay crisp */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[32%] z-[6]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] z-[6]"
           style={{
             background:
               'linear-gradient(to top, rgba(28,5,1,0.92) 0%, rgba(28,5,1,0.5) 45%, rgba(28,5,1,0) 100%)',
           }}
         />
 
-        {/* Top + Center Group */}
-        <div className="relative z-10 flex-1 w-full flex flex-col items-center justify-center gap-3 sm:gap-6 min-h-0 pointer-events-none select-none">
+        {/* Top + Center Group — shifted slightly upward so bottle clears the snake head */}
+        <div className="relative z-10 flex-1 w-full flex flex-col items-center justify-center gap-2 sm:gap-5 -mt-6 sm:-mt-8 min-h-0 pointer-events-none select-none">
           {/* Wordmark */}
-          <div className="w-full max-w-[290px] sm:max-w-[440px] flex justify-center shrink-0">
+          <div className="w-full max-w-[280px] sm:max-w-[420px] flex justify-center shrink-0">
             <img
               src="/assets/biteme/text.png"
               alt="BITE ME."
@@ -314,10 +314,10 @@ export default function Hero() {
           </div>
 
           {/* Floating Ruby Heart Bottle + Zero-cost Radial Halo */}
-          <div className="relative flex items-center justify-center w-full flex-1 min-h-0 max-h-[260px] sm:max-h-[390px]">
+          <div className="relative flex items-center justify-center w-full flex-1 min-h-0 max-h-[240px] sm:max-h-[360px]">
             <div
               aria-hidden="true"
-              className="absolute w-[240px] h-[240px] sm:w-[340px] sm:h-[340px] rounded-full pointer-events-none"
+              className="absolute w-[230px] h-[230px] sm:w-[330px] sm:h-[330px] rounded-full pointer-events-none"
               style={{
                 background:
                   'radial-gradient(circle, rgba(220,38,56,0.34) 0%, rgba(160,16,32,0.12) 42%, rgba(0,0,0,0) 70%)',
@@ -333,7 +333,7 @@ export default function Hero() {
               loading="eager"
               decoding="sync"
               draggable={false}
-              className={`relative h-[96%] max-h-[250px] sm:max-h-[380px] w-auto object-contain biteme-mobile-float transition-opacity duration-[900ms] ease-out ${
+              className={`relative h-[94%] max-h-[235px] sm:max-h-[350px] w-auto object-contain biteme-mobile-float transition-opacity duration-[900ms] ease-out ${
                 entered ? 'opacity-100' : 'opacity-0'
               }`}
             />
@@ -370,6 +370,7 @@ export default function Hero() {
           </div>
         </div>
       </div>
+
 
       {/* =========================================================================
           DESKTOP HERO STAGE (>= 1024px)
