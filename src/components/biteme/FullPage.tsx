@@ -618,7 +618,7 @@ export default function FullPage() {
                 className="uppercase font-normal text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-none"
                 style={{ fontSize: '2.1cqw' }}
               >
-                Built To Leave A Mark.
+                Some Roses Bite Back.
               </h2>
 
               <p
@@ -1101,7 +1101,7 @@ export default function FullPage() {
           {/* Banner Text */}
           <div className="relative z-30 flex flex-col items-center max-w-md px-5 sm:px-8">
             <h2 className="uppercase font-bold text-xl sm:text-2xl text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-tight">
-              Built To Leave A Mark.
+              Some Roses Bite Back.
             </h2>
             <p className="max-w-[320px] font-['Montserrat',sans-serif] text-[10px] sm:text-sm font-normal text-white/75 leading-relaxed">
               25% Extrait de Parfum · Dark Cherry, Crimson Rose &amp; Smoked Vanilla · 8–12 Hrs on Skin
