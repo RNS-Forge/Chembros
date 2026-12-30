@@ -729,16 +729,19 @@ export default function FullPage() {
             }}
           />
 
-          {/* ── LEFT PRODUCT COPY, PRICE & PRIMARY CTA ── */}
+          {/* ── PRODUCT COPY, PRICE & CTAs (Shared row keeps dividers & buttons perfectly aligned) ── */}
           <div
             id="biteme-products-desktop"
-            className="absolute z-30 flex flex-col justify-start items-start gap-[1.1cqw]"
+            className="absolute z-30 grid items-stretch"
             style={{
               left: '8.75%',
               top: '56.4%',
-              width: '44.95%',
+              width: '82.45%',
+              gridTemplateColumns: '44.95fr 3.49fr 34.01fr',
             }}
           >
+            {/* Left Product (50ml) */}
+            <div className="flex flex-col justify-between items-start gap-[1.1cqw] min-w-0">
             <div className="w-full">
               <div className="flex items-center flex-wrap gap-[0.7cqw]">
                 <span
@@ -824,15 +827,11 @@ export default function FullPage() {
             </div>
           </div>
 
-          {/* ── RIGHT PRODUCT COPY, PRICE & SECONDARY CTA ── */}
-          <div
-            className="absolute z-30 flex flex-col justify-start items-start gap-[1.1cqw]"
-            style={{
-              left: '57.19%',
-              top: '56.4%',
-              width: '34.01%',
-            }}
-          >
+            {/* Spacer matching exact gap between the two glass cards above */}
+            <div aria-hidden="true" />
+
+            {/* Right Product (10ml) */}
+            <div className="flex flex-col justify-between items-start gap-[1.1cqw] min-w-0">
             <div className="w-full">
               <div className="flex items-center gap-[0.7cqw] flex-wrap">
                 <span
@@ -871,8 +870,6 @@ export default function FullPage() {
                 <p>A collector&apos;s edition created to make an impression.</p>
                 <ul className="mt-[0.45cqw] space-y-[0.18cqw]">
                   <li>- Limited to 500 pieces worldwide</li>
-                  <li>- Signature BITE ME. collector&apos;s packaging</li>
-                  <li>- Exclusive ruby-red heart-shaped bottle</li>
                   <li>- Pre-bookings now open</li>
                   <li>- Shipping begins 1 February 2027</li>
                 </ul>
@@ -915,6 +912,7 @@ export default function FullPage() {
                   {isTravelSoldOut ? 'Sold Out' : 'Pre-book Now'}
                 </button>
               </div>
+            </div>
             </div>
           </div>
 
@@ -1237,11 +1235,9 @@ export default function FullPage() {
               </span>
             </div>
             <p className="text-white/85 text-sm font-normal leading-relaxed">
-         A collector's edition created to make an impression.<br/><br/>
+              A collector's edition created to make an impression.<br/><br/>
 
               - Limited to 500 pieces worldwide<br/>
-              - Signature BITE ME. collector's packaging<br/>
-              - Exclusive ruby-red heart-shaped bottle<br/>
               - Pre-bookings now open<br/>
               - Shipping begins 1 February 2027<br/>
             </p>
