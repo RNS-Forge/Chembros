@@ -102,7 +102,7 @@ export default function FullPage() {
           setTravelProduct(found10)
         }
       })
-      .catch(() => {})
+      .catch(() => { })
 
     return () => {
       active = false
@@ -625,7 +625,7 @@ export default function FullPage() {
                 className="text-white/70 font-normal font-['Montserrat',sans-serif] tracking-[0.02em] leading-[1.4] whitespace-nowrap pt-[12px]"
                 style={{ fontSize: '0.88cqw' }}
               >
-                25% Extrait de Parfum &nbsp;·&nbsp; Dark Cherry, Crimson Rose &amp; Smoked Vanilla &nbsp;·&nbsp; 8–12 Hrs on Skin
+                Extrait de Parfum &nbsp;·&nbsp;  25% Fragrance Concentration &nbsp;·&nbsp; 8+ Hours Longevity
               </p>
             </div>
           </div>
@@ -732,27 +732,26 @@ export default function FullPage() {
           {/* ── LEFT PRODUCT COPY, PRICE & PRIMARY CTA ── */}
           <div
             id="biteme-products-desktop"
-            className="absolute z-30 flex flex-col justify-between items-start"
+            className="absolute z-30 flex flex-col justify-start items-start gap-[1.1cqw]"
             style={{
               left: '8.75%',
               top: '56.4%',
               width: '44.95%',
-              height: '9.8%',
             }}
           >
             <div className="w-full">
-              <div className="flex items-center gap-[0.8cqw]">
+              <div className="flex items-center flex-wrap gap-[0.7cqw]">
                 <span
-                  className="uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
-                  style={{ fontSize: '0.7cqw' }}
+                  className="uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.68cqw' }}
                 >
-                  Limited Edition · 50ml Bottle
+                  VALENTINE’S LIMITED EDITION 2027 · 50 ML
                 </span>
                 <span
-                  className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/80 font-medium font-['Montserrat',sans-serif]"
-                  style={{ fontSize: '0.65cqw' }}
+                  className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/85 font-medium font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.64cqw' }}
                 >
-                  100 already pre-booked
+                  144 already pre-booked
                 </span>
               </div>
 
@@ -771,20 +770,27 @@ export default function FullPage() {
                 </span>
               </div>
 
-              <p
-                className="text-[#D1D0D1]/80 font-normal font-['Montserrat',sans-serif] leading-[1.5] mt-[0.55cqw]"
-                style={{ fontSize: '0.9cqw', maxWidth: '38cqw' }}
+              <div
+                className="text-[#D1D0D1]/85 font-normal font-['Montserrat',sans-serif] leading-[1.48] mt-[0.6cqw]"
+                style={{ fontSize: '0.8cqw', maxWidth: '38cqw' }}
               >
-                25% Extrait de Parfum crafted in Madurai. Dark cherry, crimson rose, and smoked vanilla — 8–12 hours on skin.
-              </p>
+                <p>A collector&apos;s edition created to make an impression.</p>
+                <ul className="mt-[0.45cqw] space-y-[0.18cqw]">
+                  <li>- Limited to 500 pieces worldwide</li>
+                  <li>- Signature BITE ME. collector&apos;s packaging</li>
+                  <li>- Exclusive ruby-red heart-shaped bottle</li>
+                  <li>- Pre-bookings now open</li>
+                  <li>- Shipping begins 1 February 2027</li>
+                </ul>
+              </div>
             </div>
 
             <div className="w-full flex items-center justify-between gap-[0.8cqw] pt-[0.9cqw] border-t border-white/10">
               <span
-                className="text-white/50 font-normal font-['Montserrat',sans-serif] truncate"
+                className="text-white/60 font-normal font-['Montserrat',sans-serif] truncate"
                 style={{ fontSize: '0.76cqw' }}
               >
-                50ml collector bottle
+                Some roses bite back.
               </span>
               <div className="flex items-center gap-[0.6cqw] shrink-0">
                 <button
@@ -804,7 +810,7 @@ export default function FullPage() {
                   type="button"
                   disabled={isFlagshipSoldOut}
                   onClick={() => handlePreBook(biteMeProduct, 'BITE ME 50ml bottle')}
-                  className="bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.35)] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] font-['Montserrat',sans-serif] font-semibold transition-all cursor-pointer flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.35)] disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     width: '12.5cqw',
                     height: '2.9cqw',
@@ -820,27 +826,26 @@ export default function FullPage() {
 
           {/* ── RIGHT PRODUCT COPY, PRICE & SECONDARY CTA ── */}
           <div
-            className="absolute z-30 flex flex-col justify-between items-start"
+            className="absolute z-30 flex flex-col justify-start items-start gap-[1.1cqw]"
             style={{
               left: '57.19%',
               top: '56.4%',
               width: '34.01%',
-              height: '9.8%',
             }}
           >
             <div className="w-full">
-              <div className="flex items-center gap-[0.8cqw] flex-wrap">
+              <div className="flex items-center gap-[0.7cqw] flex-wrap">
                 <span
-                  className="uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
-                  style={{ fontSize: '0.7cqw' }}
+                  className="uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.68cqw' }}
                 >
-                  Travel Edition · 10ml Bottle
+                  VALENTINE’S LIMITED EDITION 2027 · 10 ML
                 </span>
                 <span
-                  className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/80 font-medium font-['Montserrat',sans-serif]"
-                  style={{ fontSize: '0.65cqw' }}
+                  className="inline-flex items-center px-[0.65cqw] py-[0.18cqw] rounded-full bg-white/10 border border-white/15 text-white/85 font-medium font-['Montserrat',sans-serif]"
+                  style={{ fontSize: '0.64cqw' }}
                 >
-                  100 already pre-booked
+                  68 already pre-booked
                 </span>
               </div>
 
@@ -859,12 +864,19 @@ export default function FullPage() {
                 </span>
               </div>
 
-              <p
-                className="text-[#D1D0D1]/80 font-normal font-['Montserrat',sans-serif] leading-[1.5] mt-[0.55cqw]"
-                style={{ fontSize: '0.9cqw' }}
+              <div
+                className="text-[#D1D0D1]/85 font-normal font-['Montserrat',sans-serif] leading-[1.48] mt-[0.6cqw]"
+                style={{ fontSize: '0.8cqw' }}
               >
-                The exact same 25% Extrait concentration in a pocket-sized spray built for nights that run late.
-              </p>
+                <p>A collector&apos;s edition created to make an impression.</p>
+                <ul className="mt-[0.45cqw] space-y-[0.18cqw]">
+                  <li>- Limited to 500 pieces worldwide</li>
+                  <li>- Signature BITE ME. collector&apos;s packaging</li>
+                  <li>- Exclusive ruby-red heart-shaped bottle</li>
+                  <li>- Pre-bookings now open</li>
+                  <li>- Shipping begins 1 February 2027</li>
+                </ul>
+              </div>
             </div>
 
             <div className="w-full flex items-center justify-between gap-[0.7cqw] pt-[0.9cqw] border-t border-white/10">
@@ -892,7 +904,7 @@ export default function FullPage() {
                   type="button"
                   disabled={isTravelSoldOut}
                   onClick={() => handlePreBook(travelProduct, 'BITE ME 10ml bottle')}
-                  className="bg-white/15 hover:bg-white/25 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['FONTSPRING_DEMO_-_Lufga_Medium','Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-white/15 hover:bg-white/25 active:scale-[0.98] backdrop-blur-md border border-white/30 text-white font-['Montserrat',sans-serif] font-medium transition-all cursor-pointer flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     width: '11.5cqw',
                     height: '2.9cqw',
@@ -1007,11 +1019,10 @@ export default function FullPage() {
         {actionNotice && (
           <div
             role="status"
-            className={`relative z-30 max-w-lg mx-auto mb-10 rounded-2xl px-4 py-3 border flex items-start gap-2.5 text-xs leading-snug backdrop-blur-md ${
-              actionNotice.type === 'success'
+            className={`relative z-30 max-w-lg mx-auto mb-10 rounded-2xl px-4 py-3 border flex items-start gap-2.5 text-xs leading-snug backdrop-blur-md ${actionNotice.type === 'success'
                 ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-100'
                 : 'bg-white/10 border-white/20 text-white/90'
-            }`}
+              }`}
           >
             {actionNotice.type === 'success' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
@@ -1100,11 +1111,11 @@ export default function FullPage() {
 
           {/* Banner Text */}
           <div className="relative z-30 flex flex-col items-center max-w-md px-5 sm:px-8">
-            <h2 className="uppercase font-bold text-xl sm:text-2xl text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-tight">
+            <h2 className="uppercase font-bold text-[18px] sm:text-2xl text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-tight">
               Some Roses Bite Back.
             </h2>
-            <p className="max-w-[320px] font-['Montserrat',sans-serif] text-[10px] sm:text-sm font-normal text-white/75 leading-relaxed">
-              25% Extrait de Parfum · Dark Cherry, Crimson Rose &amp; Smoked Vanilla · 8–12 Hrs on Skin
+            <p className="font-['Montserrat',sans-serif] text-[9px] sm:text-sm font-bold text-white/75 leading-relaxed pt-[4px]">
+              Extrait de Parfum &nbsp;·&nbsp;  25% Fragrance Concentration &nbsp;·&nbsp; 8+ Hours Longevity
             </p>
           </div>
 
@@ -1142,10 +1153,10 @@ export default function FullPage() {
           <div className="space-y-3 rounded-[24px] bg-[#140302]/82 backdrop-blur-md border border-white/12 p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
-                Limited Edition · 50ml Bottle
+                VALENTINE’S LIMITED EDITION 2027 · 50 ML
               </span>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/45 border border-white/20 text-white/90 text-[10px] font-medium">
-                100 already pre-booked
+                144 already pre-booked
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-3">
@@ -1157,11 +1168,20 @@ export default function FullPage() {
               </span>
             </div>
             <p className="text-white/85 text-sm font-normal leading-relaxed">
-              25% Extrait de Parfum crafted in Madurai. Dark cherry, crimson rose, and smoked vanilla — 8–12 hours on skin.
+              A collector's edition created to make an impression.<br/><br/>
+
+              - Limited to 500 pieces worldwide<br/>
+              - Signature BITE ME. collector's packaging<br/>
+              - Exclusive ruby-red heart-shaped bottle<br/>
+              - Pre-bookings now open<br/>
+              - Shipping begins 1 February 2027<br/>
+
+              
+
             </p>
             <div className="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-xs text-white/70">
-                50ml collector bottle · Priority dispatch
+                Some roses bite back.
               </span>
               <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <button
@@ -1202,10 +1222,10 @@ export default function FullPage() {
           <div className="space-y-3 rounded-[24px] bg-[#140302]/82 backdrop-blur-md border border-white/12 p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-[#f4a3ac] font-semibold">
-                Travel Edition · 10ml Bottle
+                VALENTINE’S LIMITED EDITION 2027 · 10 ML
               </span>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/45 border border-white/20 text-white/90 text-[10px] font-medium">
-                100 already pre-booked
+                68 already pre-booked
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-3">
@@ -1217,7 +1237,13 @@ export default function FullPage() {
               </span>
             </div>
             <p className="text-white/85 text-sm font-normal leading-relaxed">
-              The exact same 25% Extrait concentration in a pocket-sized spray built for nights that run late.
+         A collector's edition created to make an impression.<br/><br/>
+
+              - Limited to 500 pieces worldwide<br/>
+              - Signature BITE ME. collector's packaging<br/>
+              - Exclusive ruby-red heart-shaped bottle<br/>
+              - Pre-bookings now open<br/>
+              - Shipping begins 1 February 2027<br/>
             </p>
             <div className="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-xs text-white/70">
@@ -1303,11 +1329,10 @@ export default function FullPage() {
         {actionNotice && (
           <div
             role="status"
-            className={`relative z-20 rounded-2xl px-3.5 py-2.5 border flex items-start gap-2 text-xs leading-snug ${
-              actionNotice.type === 'success'
+            className={`relative z-20 rounded-2xl px-3.5 py-2.5 border flex items-start gap-2 text-xs leading-snug ${actionNotice.type === 'success'
                 ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-100'
                 : 'bg-white/10 border-white/20 text-white/90'
-            }`}
+              }`}
           >
             {actionNotice.type === 'success' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
