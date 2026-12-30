@@ -2,6 +2,7 @@
 import NavBar from '../components/NavBar'
 import Homehero from '../components/Homehero'
 import HomeProduct from '../components/HomeProduct'
+import NewLaunchBanner from '../components/NewLaunchBanner'
 import HomeCta from '../components/HomeCta'
 import VideoArea from '../components/VideoArea'
 import Footer from '../components/Footer'
@@ -20,6 +21,7 @@ export default function HomePage() {
       <NavBar />
       <Homehero />
       <HomeProduct />
+      <NewLaunchBanner />
       <HomeCta />
       {settings.enable_video_stories && <VideoArea />}
       <Footer />

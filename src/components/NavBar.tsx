@@ -142,7 +142,7 @@ export default function NavBar({
 
   const navLinks = [
     { label: 'Fragrances', path: '/fragrances' },
-    { label: 'Urai', path: '/fragrances/discovery-archive-urai' },
+    { label: 'Bite Me', path: '/bite-me', isNew: true },
     { label: 'Our Story', path: '/our-story' },
     ...(currentUser?.role === 'admin' && !isAdminPage ? [{ label: 'Admin', path: '/admin' }] : []),
   ]
@@ -329,10 +329,19 @@ export default function NavBar({
               </Link>
 
               <Link
-                to="/fragrances/discovery-archive-urai"
-                className="text-black hover:text-black/60 transition-colors py-3.5 font-medium"
+                to="/bite-me"
+                className="flex items-center justify-between text-black hover:text-black/60 transition-colors py-3.5 font-medium"
               >
-                URAI
+                <span className="flex items-center gap-2">
+                  <span>BITE ME</span>
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[#C81E32]"
+                  />
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#1C0501] text-[#f4a3ac] text-[9px] font-semibold tracking-[0.14em] uppercase">
+                  New
+                </span>
               </Link>
 
               {/* Collapsible Accordion: COLLECTIONS */}
@@ -482,7 +491,15 @@ export default function NavBar({
                           : 'text-black/65 hover:text-black hover:opacity-100'
                       }`}
                     >
-                      <span>{link.label}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{link.label}</span>
+                        {'isNew' in link && link.isNew && (
+                          <span
+                            aria-hidden="true"
+                            className="w-1.5 h-1.5 rounded-full bg-[#C81E32]"
+                          />
+                        )}
+                      </span>
                       {isActive && (
                         <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-black" />
                       )}
