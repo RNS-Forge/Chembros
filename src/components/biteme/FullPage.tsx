@@ -615,19 +615,14 @@ export default function FullPage() {
               style={{ top: '7.2%' }}
             >
               <h2
-                className="uppercase font-bold text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-none"
+                className="uppercase font-normal text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-none"
                 style={{ fontSize: '2.1cqw' }}
               >
                 Built To Leave A Mark.
               </h2>
 
-              <div
-                aria-hidden="true"
-                className="w-[3.2cqw] h-px bg-white/30 my-[0.75cqw]"
-              />
-
               <p
-                className="text-white/70 font-normal font-['Montserrat',sans-serif] tracking-[0.02em] leading-[1.4] whitespace-nowrap"
+                className="text-white/70 font-normal font-['Montserrat',sans-serif] tracking-[0.02em] leading-[1.4] whitespace-nowrap pt-[12px]"
                 style={{ fontSize: '0.88cqw' }}
               >
                 25% Extrait de Parfum &nbsp;·&nbsp; Dark Cherry, Crimson Rose &amp; Smoked Vanilla &nbsp;·&nbsp; 8–12 Hrs on Skin
@@ -1108,19 +1103,18 @@ export default function FullPage() {
             <h2 className="uppercase font-bold text-xl sm:text-2xl text-[#F4F1EE] font-['Montserrat',sans-serif] tracking-[0.06em] leading-tight">
               Built To Leave A Mark.
             </h2>
-            <div aria-hidden="true" className="w-10 h-px bg-white/30 my-3" />
-            <p className="font-['Montserrat',sans-serif] text-xs sm:text-sm font-normal text-white/75 leading-relaxed">
+            <p className="max-w-[320px] font-['Montserrat',sans-serif] text-[10px] sm:text-sm font-normal text-white/75 leading-relaxed">
               25% Extrait de Parfum · Dark Cherry, Crimson Rose &amp; Smoked Vanilla · 8–12 Hrs on Skin
             </p>
           </div>
 
-          {/* Edge-to-edge Branch + Bottle slightly raised to sit cleanly on the branch */}
-          <div className="relative w-full mt-5 sm:mt-7 flex justify-center items-end overflow-hidden pt-4">
+          {/* Edge-to-edge Branch + Bottle raised cleanly above the snake's head */}
+          <div className="relative w-full mt-3 sm:mt-5 flex justify-center items-end overflow-hidden pt-2">
             <img
               id="biteme-banner-bottle-mobile"
               src={ASSETS.bannerBottle}
               alt="BITE ME. ruby heart bottle"
-              className="relative z-[15] w-[50%] max-w-[220px] sm:max-w-[260px] h-auto object-contain mb-[4%] sm:mb-[5%] rotate-[-9deg] drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+              className="relative z-[15] w-[50%] max-w-[220px] sm:max-w-[260px] h-auto object-contain mb-[16%] sm:mb-[19%] rotate-[-9deg] drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
             />
             <img
               src={ASSETS.bannerBranch}
