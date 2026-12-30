@@ -59,8 +59,8 @@ export default function NewLaunchBanner() {
         <div className="relative z-10 flex items-center justify-between gap-4 sm:gap-8 px-5 py-6 sm:px-10 sm:py-7 lg:px-14 lg:py-8">
           {/* Left Editorial Block */}
           <div className="flex flex-col items-start min-w-0 flex-1 space-y-2.5 sm:space-y-3">
-            <span className="text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold">
-              Limited Edition · Only 500 Pieces Left
+            <span className="text-[8px] sm:text-[10.5px] uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold">
+            VALENTINE’S LIMITED EDITION 2027
             </span>
 
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
@@ -84,7 +84,7 @@ export default function NewLaunchBanner() {
             </div>
 
             <p className="text-[#D1D0D1]/80 text-xs sm:text-sm font-normal leading-relaxed max-w-lg">
-              25% Extrait de Parfum — dark cherry, crimson rose &amp; smoked vanilla. Pre-booking is live.
+             Pre-book your Valentine&apos;s Edition BITE ME. Extrait de Parfum now to lock in priority dispatch before the drop sells out.
             </p>
           </div>
 
