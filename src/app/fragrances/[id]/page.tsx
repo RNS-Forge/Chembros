@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import ProductDetail from '@/views/ProductDetail'
 import { DEFAULT_OG_IMAGE, SITE_URL, fetchProductForSeo } from '@/lib/seo'
+import { stripRichTextHtml } from '@/lib/rich-text'
 
 export async function generateMetadata({
   params,
@@ -24,8 +25,9 @@ export async function generateMetadata({
 
   const title = `${product.name} — ${product.concentration || 'Extrait de Parfum'}`
   const notes = [product.top_notes, product.heart_notes, product.base_notes].filter(Boolean).join(' · ')
+  const plainDescription = stripRichTextHtml(product.description)
   const desc =
-    product.description?.slice(0, 155) ||
+    plainDescription.slice(0, 155) ||
     `${product.name} (${product.volume_ml || 50}ml) by CHEM BROS. ${product.subtitle || '25% fragrance oil concentration Extrait de Parfum crafted in Madurai, India.'}${notes ? ` Notes: ${notes}.` : ''}`
   const canonicalUrl = `/fragrances/${encodeURIComponent(product.slug)}`
 
@@ -64,7 +66,7 @@ export default async function Page({
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: product.name,
-        description: product.description || product.subtitle || 'Extrait de Parfum by CHEM BROS',
+        description: stripRichTextHtml(product.description) || product.subtitle || 'Extrait de Parfum by CHEM BROS',
         brand: {
           '@type': 'Brand',
           name: 'CHEM BROS',

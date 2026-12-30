@@ -16,6 +16,7 @@ import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
 import { CleanProductImage } from '../lib/image-cleaner'
 import { trackViewItem } from '../lib/analytics'
+import { formatRichTextForDisplay, stripRichTextHtml } from '../lib/rich-text'
 import {
   getArchiveOptionPillLabel,
   getBiteMeSizePillLabel,
@@ -697,18 +698,18 @@ export default function ProductDetail() {
       <NavBar />
 
       {/* Main Container */}
-      <main className="w-full max-w-[1583px] px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12 pt-20 sm:pt-28 pb-16 flex-1 flex flex-col items-center">
+      <main className="w-full max-w-[1583px] px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12 pt-20 sm:pt-28 pb-28 lg:pb-16 flex-1 flex flex-col items-center">
 
         {/* =========================================================================
-            PART 1: MAIN HERO CARD (1:1 Carousel Showcase & Purchase Panel)
+            PART 1: MAIN HERO CARD (Sticky Carousel & Conversion-First Panel)
             ========================================================================= */}
         <div className="w-full bg-[#FAF9F6] border border-black/5 rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] p-5 sm:p-7 lg:p-10 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
 
-          {/* Split Grid */}
-          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 xl:gap-12 items-center">
+          {/* Split Grid — items-start so sticky carousel stays pinned to the top */}
+          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 xl:gap-12 items-start">
 
-            {/* Left Column: 1:1 Square Carousel with Thumbnail Bar */}
-            <div className="lg:col-span-6 w-full max-w-[540px] mx-auto flex flex-col gap-3">
+            {/* Left Column: Sticky 1:1 Square Carousel with Thumbnail Bar */}
+            <div className="lg:col-span-5 w-full max-w-[520px] mx-auto lg:mx-0 lg:sticky lg:top-28 lg:self-start flex flex-col gap-3">
 
               {/* Main 1:1 Image Carousel Viewport */}
               <div
@@ -832,10 +833,10 @@ export default function ProductDetail() {
 
             </div>
 
-            {/* Right Column: Commercial Details & Purchase Panel */}
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-4 sm:space-y-5 lg:space-y-6">
+            {/* Right Column: Conversion-First Purchase Panel + Full-Width Description */}
+            <div className="lg:col-span-7 flex flex-col justify-start space-y-4 sm:space-y-5">
 
-              {/* Product Header */}
+              {/* 1. Product Header (Eyebrow, Title, Short Tagline) */}
               <div>
                 <span className={`text-[10px] sm:text-xs font-mono tracking-[0.2em] uppercase block mb-1 sm:mb-1.5 ${isPreOrder ? 'text-[#8A111D] font-semibold' : 'text-black/50'}`}>
                   {isPreOrder
@@ -850,20 +851,14 @@ export default function ProductDetail() {
                 </h1>
 
                 {displayProduct.subtitle && (
-                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] text-neutral-600 leading-relaxed max-w-lg">
+                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm font-['FONTSPRING_DEMO_-_Lufga_Medium','Poppins',sans-serif] text-neutral-600 leading-relaxed">
                     {displayProduct.subtitle}
-                  </p>
-                )}
-
-                {displayProduct.description && displayProduct.description !== displayProduct.subtitle && (
-                  <p className="mt-2 text-xs sm:text-[13px] text-neutral-600 leading-relaxed max-w-lg">
-                    {displayProduct.description}
                   </p>
                 )}
               </div>
 
-              {/* Price Details */}
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-black/5 flex items-baseline justify-between shadow-xs">
+              {/* 2. Price Details (Above the Fold) */}
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-black/5 flex items-baseline justify-between gap-3 shadow-xs">
                 <div>
                   <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-neutral-400 block mb-0.5">
                     Price
@@ -879,12 +874,12 @@ export default function ProductDetail() {
                     )}
                   </div>
                 </div>
-                <span className="text-[9px] sm:text-[10px] font-mono text-neutral-500 uppercase">
+                <span className="text-[9px] sm:text-[10px] font-mono text-neutral-500 uppercase text-right">
                   Inclusive of all taxes (GST)
                 </span>
               </div>
 
-              {/* Option / Bottle Size Selector (hidden for standalone pouch/accessory products) */}
+              {/* 3. Option / Bottle Size Selector (Above the Fold) */}
               {(archiveOptions.length > 1 || !isPouchOnly) && (
                 <div>
                   <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-neutral-500 block mb-2">
@@ -939,8 +934,8 @@ export default function ProductDetail() {
                 </div>
               )}
 
-              {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-1 sm:pt-2">
+              {/* 4. Primary CTA Buttons (Above the Fold — Zero Scroll Needed!) */}
+              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-1">
                 <button
                   type="button"
                   disabled={Number(displayProduct.stock ?? 0) <= 0}
@@ -972,8 +967,8 @@ export default function ProductDetail() {
                 </button>
               </div>
 
-              {/* Trust Badges */}
-              <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-neutral-500 uppercase pt-1">
+              {/* 5. Trust Badges */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono text-neutral-500 uppercase pb-1">
                 <span className="flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5" /> {isPreOrder ? 'Priority Drop Dispatch' : 'Free Dispatch Across India'}
                 </span>
@@ -985,6 +980,21 @@ export default function ProductDetail() {
                     : 'Long-lasting Wear Time'}
                 </span>
               </div>
+
+              {/* 6. Full-Width Rich Text Description & Notes (Cleanly Below CTAs) */}
+              {displayProduct.description && stripRichTextHtml(displayProduct.description) !== (displayProduct.subtitle || '').trim() && (
+                <div className="pt-5 border-t border-black/10">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 block mb-3">
+                    About This Fragrance
+                  </span>
+                  <div
+                    className="w-full text-[13px] sm:text-sm text-neutral-700 leading-relaxed space-y-2.5 select-text [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_li]:pl-0.5 [&_p]:leading-relaxed [&_strong]:font-semibold [&_strong]:text-neutral-900 [&_b]:font-semibold [&_b]:text-neutral-900 [&_em]:italic [&_i]:italic [&_u]:underline [&_u]:underline-offset-2 [&_h3]:text-xs [&_h3]:uppercase [&_h3]:tracking-[0.16em] [&_h3]:font-semibold [&_h3]:text-black [&_h3]:pt-2 [&_h4]:font-semibold [&_h4]:text-neutral-900"
+                    dangerouslySetInnerHTML={{
+                      __html: formatRichTextForDisplay(displayProduct.description),
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
           </div>
@@ -1312,6 +1322,45 @@ export default function ProductDetail() {
       )}
 
       <Footer />
+
+      {/* Mobile Sticky Bottom Purchase Bar (Thumb-Zone Access While Reading) */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-[90] bg-white/95 backdrop-blur-md border-t border-black/10 px-4 py-3 shadow-[0_-8px_28px_rgba(0,0,0,0.08)] flex items-center justify-between gap-3">
+        <div className="min-w-0 shrink-0">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 truncate max-w-[115px]">
+            {isBiteMePreOrder(displayProduct)
+              ? getBiteMeSizePillLabel(displayProduct)
+              : isPouchOnly
+              ? 'Pouch'
+              : `${displayProduct.volume_ml || 50}ml`}
+          </div>
+          <div className="text-base font-bold font-['Montserrat',sans-serif] text-black leading-tight tabular-nums">
+            ₹{displayProduct.price.toLocaleString('en-IN')}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-1 justify-end max-w-[260px]">
+          <button
+            type="button"
+            disabled={Number(displayProduct.stock ?? 0) <= 0}
+            onClick={handleAddToCart}
+            className="h-11 px-3.5 rounded-xl bg-white border border-black text-black text-[10px] font-mono uppercase tracking-wider font-semibold active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            {isAdded ? 'Added' : 'Add'}
+          </button>
+          <button
+            type="button"
+            disabled={Number(displayProduct.stock ?? 0) <= 0}
+            onClick={handleBuyNow}
+            className="h-11 flex-1 px-4 rounded-xl bg-black text-white text-[10px] font-mono uppercase tracking-[0.14em] font-semibold active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap shadow-sm disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            {Number(displayProduct.stock ?? 0) <= 0
+              ? 'Sold Out'
+              : isPreOrder
+              ? 'Pre-Book Now'
+              : 'Buy Now'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

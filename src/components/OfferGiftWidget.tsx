@@ -90,10 +90,16 @@ export default function OfferGiftWidget() {
     }
   }
 
+  const isProductDetailRoute = path.startsWith('/fragrances/') && path.length > '/fragrances/'.length
+
   return (
     <div className="font-['Montserrat',sans-serif]">
       {/* Bottom-Right Floating Bar: Editorial BITE ME. Pill + Dark Glass Offers Trigger */}
-      <div className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-[95] flex items-center gap-2 sm:gap-2.5">
+      <div
+        className={`fixed right-4 sm:right-6 z-[95] flex items-center gap-2 sm:gap-2.5 ${
+          isProductDetailRoute ? 'bottom-[78px] lg:bottom-6' : 'bottom-5 sm:bottom-6'
+        }`}
+      >
         {showNewLaunchPill && (
           <div className="group relative inline-flex items-center rounded-2xl bg-[#1C0501]/95 backdrop-blur-md border border-[#f4a3ac]/25 shadow-[0_14px_34px_rgba(28,5,1,0.55)] pl-2 pr-1.5 py-1.5 sm:pl-2.5 sm:pr-2 sm:py-2 transition-transform hover:scale-[1.02]">
             <Link

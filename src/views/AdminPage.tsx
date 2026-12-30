@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
+import RichTextEditor from '../components/RichTextEditor'
+import { stripRichTextHtml } from '../lib/rich-text'
 import type { Product, Order, AdminStats, User, AdminLogItem, PlatformSettings, CustomerReview } from '../types'
 import { DEFAULT_PLATFORM_SETTINGS } from '../types'
 import { MOLECULE_SERIES_SLUGS } from '../lib/coupon-engine'
@@ -1033,7 +1035,7 @@ export default function AdminPage() {
   const filteredProducts = sortedProducts.filter((p) => {
     if (!productColSearch) return true
     const matchName = !prodFilters.name || (p.name + ' ' + (p.subtitle || '')).toLowerCase().includes(prodFilters.name.toLowerCase().trim())
-    const matchDesc = !prodFilters.description || ((p.description || '') + ' ' + (p.subtitle || '')).toLowerCase().includes(prodFilters.description.toLowerCase().trim())
+    const matchDesc = !prodFilters.description || (stripRichTextHtml(p.description) + ' ' + (p.subtitle || '')).toLowerCase().includes(prodFilters.description.toLowerCase().trim())
     const matchPrice = !prodFilters.price || String(p.price).includes(prodFilters.price.trim())
     const matchOrigPrice = !prodFilters.origPrice || String(p.original_price || p.price).includes(prodFilters.origPrice.trim())
     const matchFee = !prodFilters.deliveryFee || String(p.delivery_fee ?? 0).includes(prodFilters.deliveryFee.trim())
@@ -1835,8 +1837,8 @@ export default function AdminPage() {
                               <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-[#f4effc] text-[#4a2e70] border border-[#e2dcee] mb-1">
                                 {p.concentration || 'Extrait de Parfum'}
                               </span>
-                              <p className="text-[10px] text-neutral-600 truncate" title={p.description || p.subtitle || ''}>
-                                {p.description || p.subtitle || '—'}
+                              <p className="text-[10px] text-neutral-600 truncate" title={stripRichTextHtml(p.description) || p.subtitle || ''}>
+                                {stripRichTextHtml(p.description) || p.subtitle || '—'}
                               </p>
                             </td>
 
@@ -5223,13 +5225,14 @@ export default function AdminPage() {
                   <label className="block font-semibold text-neutral-700 uppercase tracking-wider mb-1">
                     Product Description
                   </label>
-                  <textarea
-                    rows={4}
+                  <RichTextEditor
                     value={productForm.description}
-                    onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                    placeholder="Enter complete product description and olfactory profile..."
-                    className="w-full px-4 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-xs leading-relaxed focus:outline-none focus:border-[#4a2e70]"
+                    onChange={(html) => setProductForm({ ...productForm, description: html })}
+                    placeholder="Enter or paste product description, bold/italic highlights, bullet points, or numbered lists..."
                   />
+                  <span className="text-[10px] text-neutral-400 block mt-1">
+                    Select text to apply Bold, Italic, Underline, Bullet Points, or Numbered Lists. Paste cleanly from Notes, Docs, or WhatsApp.
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
