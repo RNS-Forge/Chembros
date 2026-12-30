@@ -117,6 +117,14 @@ const BITE_ME_50ML_GALLERY: string[] = [
   '/assets/biteme/big/B4.png',
 ]
 
+// Bite Me 10ml Bottle Gallery (4 Images from public/assets/biteme/small)
+const BITE_ME_10ML_GALLERY: string[] = [
+  '/assets/biteme/small/B21.png',
+  '/assets/biteme/small/B22.png',
+  '/assets/biteme/small/B23.png',
+  '/assets/biteme/small/B24.png',
+]
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 5 OFFICIAL PRODUCTS GALLERY MAP
 // ─────────────────────────────────────────────────────────────────────────────
@@ -143,10 +151,13 @@ const PRODUCT_GALLERY_MAP: Record<string, string[]> = {
   'the-discovery-archive-urai': [urai1Src, urai2Src, urai3Src],
   'urai': [urai1Src, urai2Src, urai3Src],
 
-  // 7. Bite Me (50ml Bottle — 10ml travel keeps its own image until provided)
+  // 7. Bite Me (50ml Bottle & 10ml Bottle)
   'bite-me-50-ml': BITE_ME_50ML_GALLERY,
   'bite-me-50ml': BITE_ME_50ML_GALLERY,
   'bite-me': BITE_ME_50ML_GALLERY,
+  'bite-me-10ml': BITE_ME_10ML_GALLERY,
+  'bite-me-10-ml': BITE_ME_10ML_GALLERY,
+  'bite-me-travel': BITE_ME_10ML_GALLERY,
 }
 
 // Helper to reliably resolve a thumbnail image for "More From the Collection"
@@ -160,8 +171,8 @@ const getProductThumbnail = (prod: Product): string => {
   if (s.includes('molecule-r') || n.includes('molecule r') || s.includes('molecule-k') || n.includes('molecule k')) return r1Src
   if (/\burai\b/i.test(n) || /(?:^|-)urai(?:$|-)/.test(s)) return urai1Src
   if (s.includes('discovery') || n.includes('discovery') || Boolean(prod.is_archive)) return tetra1Src
-  if ((isBiteMePreOrder(prod) || s.startsWith('bite-me') || n.includes('bite me')) && !isBiteMeTravelVariant(prod)) {
-    return BITE_ME_50ML_GALLERY[0]
+  if (isBiteMePreOrder(prod) || s.startsWith('bite-me') || n.includes('bite me')) {
+    return isBiteMeTravelVariant(prod) ? BITE_ME_10ML_GALLERY[0] : BITE_ME_50ML_GALLERY[0]
   }
 
   return prod.image_base64 || defaultBottle
@@ -467,8 +478,9 @@ export default function ProductDetail() {
           continue
         }
       }
-      if ((isBiteMePreOrder(opt) || slug.startsWith('bite-me') || name.includes('bite me')) && !isBiteMeTravelVariant(opt)) {
-        for (const src of BITE_ME_50ML_GALLERY) urls.add(src)
+      if (isBiteMePreOrder(opt) || slug.startsWith('bite-me') || name.includes('bite me')) {
+        const imgs = isBiteMeTravelVariant(opt) ? BITE_ME_10ML_GALLERY : BITE_ME_50ML_GALLERY
+        for (const src of imgs) urls.add(src)
         continue
       }
       if (opt.image_base64) {
@@ -628,15 +640,16 @@ export default function ProductDetail() {
       : []
     : []
 
-  const biteMe50Gallery =
-    (isBiteMePreOrder(displayProduct) || lookupSlug.startsWith('bite-me') || lookupName.includes('bite me')) &&
-    !isBiteMeTravelVariant(displayProduct)
-      ? BITE_ME_50ML_GALLERY
+  const biteMeGallery =
+    isBiteMePreOrder(displayProduct) || lookupSlug.startsWith('bite-me') || lookupName.includes('bite me')
+      ? isBiteMeTravelVariant(displayProduct)
+        ? BITE_ME_10ML_GALLERY
+        : BITE_ME_50ML_GALLERY
       : null
 
   const galleryImages: string[] =
     (optionGallery.length > 0 ? optionGallery : null) ||
-    biteMe50Gallery ||
+    biteMeGallery ||
     (lookupSlug.includes('molecule-j') || lookupName.includes('molecule j')
       ? PRODUCT_GALLERY_MAP['molecule-j']
       : null) ||

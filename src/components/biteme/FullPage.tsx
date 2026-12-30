@@ -233,7 +233,8 @@ export default function FullPage() {
     flyer.style.pointerEvents = 'none'
     flyer.style.touchAction = 'none'
     flyer.style.transformOrigin = '50% 50%'
-    flyer.style.willChange = 'transform, opacity'
+    flyer.style.willChange = 'transform'
+    flyer.style.contain = 'layout style'
     flyer.style.opacity = '0'
 
     const flyerImg = document.createElement('img')
@@ -246,6 +247,8 @@ export default function FullPage() {
     flyerImg.style.objectFit = 'contain'
     flyerImg.style.display = 'block'
     flyerImg.style.pointerEvents = 'none'
+    // Static GPU-friendly shadow — never re-rasterize drop-shadow on every scroll frame
+    flyerImg.style.filter = 'drop-shadow(0 24px 32px rgba(0, 0, 0, 0.5))'
     flyer.appendChild(flyerImg)
     document.body.appendChild(flyer)
 
@@ -276,6 +279,7 @@ export default function FullPage() {
 
     // Track last viewport WIDTH so mobile address-bar height changes never reset or bounce scroll
     let smoothedP = -1
+    let lastMode: 'none' | 'hero' | 'flying' | 'banner' = 'none'
     let lastIsDesktop = window.innerWidth >= 1024
     let lastWidth = window.innerWidth
     // Lock stable mobile viewport height once per width so URL-bar collapse never shifts totalDist
@@ -298,6 +302,7 @@ export default function FullPage() {
       if (isDesktop !== lastIsDesktop) {
         lastIsDesktop = isDesktop
         smoothedP = -1
+        lastMode = 'none'
         lockedMobileVh = window.innerHeight
         restoreAll()
       }
@@ -322,35 +327,45 @@ export default function FullPage() {
       if (smoothedP < 0) {
         smoothedP = rawP
       } else if (isDesktop) {
-        smoothedP += (rawP - smoothedP) * 0.18
+        smoothedP += (rawP - smoothedP) * 0.28
         if (Math.abs(rawP - smoothedP) < 0.001) smoothedP = rawP
       } else {
         // Mobile: track native thumb scroll tightly & linearly so it glides scroll-by-scroll without jumping
-        smoothedP += (rawP - smoothedP) * 0.35
+        smoothedP += (rawP - smoothedP) * 0.42
         if (Math.abs(rawP - smoothedP) < 0.0008) smoothedP = rawP
       }
 
       const p = smoothedP
 
-      // Resting at Hero (zero duplicate)
+      // Resting at Hero (zero duplicate, skip redundant DOM writes)
       if (p <= 0.004) {
-        flyer.style.opacity = '0'
-        startEl.style.visibility = ''
-        endEl.style.visibility = ''
+        if (lastMode !== 'hero') {
+          lastMode = 'hero'
+          flyer.style.opacity = '0'
+          startEl.style.visibility = ''
+          endEl.style.visibility = ''
+        }
         return
       }
 
-      // Landed cleanly inside "Built To Leave A Mark." banner (zero duplicate)
+      // Landed cleanly inside "Built To Leave A Mark." banner (zero duplicate, skip redundant DOM writes)
       if (p >= 0.996) {
-        flyer.style.opacity = '0'
-        startEl.style.visibility = 'hidden'
-        endEl.style.visibility = ''
+        if (lastMode !== 'banner') {
+          lastMode = 'banner'
+          flyer.style.opacity = '0'
+          startEl.style.visibility = 'hidden'
+          endEl.style.visibility = ''
+        }
         return
       }
 
       // Active straight vertical flight with subtle tilt & mid-air lift
-      startEl.style.visibility = 'hidden'
-      endEl.style.visibility = 'hidden'
+      if (lastMode !== 'flying') {
+        lastMode = 'flying'
+        startEl.style.visibility = 'hidden'
+        endEl.style.visibility = 'hidden'
+        flyer.style.opacity = '1'
+      }
 
       // On mobile, measure the static non-animated parent wrapper so the 4.2s float never causes a takeoff jump
       const startAnchor = (!isDesktop && startEl.parentElement) ? startEl.parentElement : startEl
@@ -384,11 +399,6 @@ export default function FullPage() {
       const rotation = startRot + (endRot - startRot) * e + (isDesktop ? lift * -2.5 : 0)
       const scale = 1 + lift * (isDesktop ? 0.05 : 0.03)
 
-      const blur = 20 + lift * (isDesktop ? 20 : 12)
-      const sy = 16 + lift * (isDesktop ? 16 : 10)
-      flyerImg.style.filter = `drop-shadow(0 ${sy.toFixed(1)}px ${blur.toFixed(1)}px rgba(0, 0, 0, ${(0.45 + lift * 0.14).toFixed(2)}))`
-
-      flyer.style.opacity = '1'
       flyer.style.width = `${w.toFixed(2)}px`
       flyer.style.height = `${h.toFixed(2)}px`
       flyer.style.transform = `translate3d(${(cx - w / 2).toFixed(2)}px, ${(cy - h / 2).toFixed(2)}px, 0) rotate(${rotation.toFixed(2)}deg) scale(${scale.toFixed(4)})`
@@ -402,6 +412,7 @@ export default function FullPage() {
         lockedMobileVh = window.innerHeight
         ScrollTrigger.refresh()
         smoothedP = -1
+        lastMode = 'none'
       }
     }
     const onOrientationChange = () => {
@@ -409,6 +420,7 @@ export default function FullPage() {
       lockedMobileVh = window.innerHeight
       ScrollTrigger.refresh()
       smoothedP = -1
+      lastMode = 'none'
     }
     window.addEventListener('resize', onResize, { passive: true })
     window.addEventListener('orientationchange', onOrientationChange, { passive: true })

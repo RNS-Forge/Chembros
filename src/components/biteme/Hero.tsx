@@ -5,6 +5,9 @@ import { ArrowDownRight } from 'lucide-react'
 
 const DROP_DATE = new Date('2027-01-01T00:00:00+05:30').getTime()
 
+const BG_DESKTOP = '/assets/biteme/desktopbg.png'
+const BG_MOBILE = '/assets/biteme/mobilebg.png'
+
 function getTimeLeft() {
   const now = Date.now()
   const diff = Math.max(0, DROP_DATE - now)
@@ -17,9 +20,82 @@ function getTimeLeft() {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+// Isolated timer so 1-second ticks never re-render the Hero images
+function DropTimer({ variant }: { variant: 'mobile' | 'desktop' }) {
+  const [timeLeft, setTimeLeft] = useState(getTimeLeft)
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setTimeLeft(getTimeLeft())
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  const timerUnits = [
+    { value: pad(timeLeft.days), label: 'Days' },
+    { value: pad(timeLeft.hours), label: 'Hrs' },
+    { value: pad(timeLeft.mins), label: 'Min' },
+    { value: pad(timeLeft.secs), label: 'Sec' },
+  ]
+
+  if (variant === 'mobile') {
+    return (
+      <div
+        role="timer"
+        aria-live="off"
+        aria-label="Time remaining until drop"
+        className="w-full flex items-center justify-center px-4 py-2.5 sm:py-3 rounded-2xl bg-black/50 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
+      >
+        {timerUnits.map((unit, idx) => (
+          <React.Fragment key={unit.label}>
+            {idx > 0 && (
+              <span
+                aria-hidden="true"
+                className="w-px h-6 sm:h-7 bg-white/15 mx-3.5 sm:mx-5"
+              />
+            )}
+            <div className="flex flex-col items-center min-w-[36px] sm:min-w-[44px]">
+              <span className="text-lg sm:text-2xl font-semibold text-white tabular-nums tracking-[0.04em] leading-none">
+                {unit.value}
+              </span>
+              <span className="text-[8px] sm:text-[8.5px] uppercase tracking-[0.2em] text-white/55 font-medium mt-1">
+                {unit.label}
+              </span>
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      role="timer"
+      aria-live="off"
+      aria-label="Time remaining until drop"
+      className="flex items-center px-4 py-2.5 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
+    >
+      {timerUnits.map((unit, idx) => (
+        <React.Fragment key={unit.label}>
+          {idx > 0 && (
+            <span aria-hidden="true" className="w-px h-6 bg-white/15 mx-3" />
+          )}
+          <div className="flex flex-col items-center min-w-[30px]">
+            <span className="text-base font-semibold text-white tabular-nums tracking-[0.04em] leading-none">
+              {unit.value}
+            </span>
+            <span className="text-[8px] uppercase tracking-[0.2em] text-white/55 font-medium mt-1">
+              {unit.label}
+            </span>
+          </div>
+        </React.Fragment>
+      ))}
+    </div>
+  )
+}
+
 export default function Hero() {
   const [entered, setEntered] = useState(false)
-  const [timeLeft, setTimeLeft] = useState(getTimeLeft)
 
   // Smooth mouse parallax refs (desktop only, zero re-renders)
   const wordmarkParallaxRef = useRef<HTMLDivElement | null>(null)
@@ -29,13 +105,6 @@ export default function Hero() {
   const targetMouse = useRef({ x: 0, y: 0 })
   const currentMouse = useRef({ x: 0, y: 0 })
   const rafRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setTimeLeft(getTimeLeft())
-    }, 1000)
-    return () => clearInterval(id)
-  }, [])
 
   useEffect(() => {
     let frame1 = 0
@@ -52,7 +121,6 @@ export default function Hero() {
   }, [])
 
   useEffect(() => {
-    // Only run mouse-parallax rAF loop on desktop viewports
     if (typeof window === 'undefined' || window.innerWidth < 1024) return
 
     const animate = () => {
@@ -113,13 +181,6 @@ export default function Hero() {
     }
   }
 
-  const timerUnits = [
-    { value: pad(timeLeft.days), label: 'Days' },
-    { value: pad(timeLeft.hours), label: 'Hrs' },
-    { value: pad(timeLeft.mins), label: 'Min' },
-    { value: pad(timeLeft.secs), label: 'Sec' },
-  ]
-
   return (
     <section
       id="biteme-hero-section"
@@ -135,18 +196,20 @@ export default function Hero() {
         }
         .biteme-orbit-ring {
           animation: biteme-orbit-spin 16s linear infinite;
+          will-change: transform;
         }
         @keyframes biteme-bottle-float {
           0%, 100% {
-            transform: translateY(0px) rotate(10.36deg);
+            transform: translate3d(0, 0, 0) rotate(10.36deg);
           }
           50% {
-            transform: translateY(-10px) rotate(11.6deg);
+            transform: translate3d(0, -10px, 0) rotate(11.6deg);
           }
         }
         .biteme-mobile-float {
           animation: biteme-bottle-float 4.2s ease-in-out infinite;
           will-change: transform;
+          backface-visibility: hidden;
         }
       `}</style>
 
@@ -154,28 +217,25 @@ export default function Hero() {
         BITE ME. — CHEM BROS Valentine&apos;s Edition Extrait de Parfum
       </h1>
 
-      {/* Layer 0: Crimson Silk Wave Video Backdrop (Desktop only — hidden on mobile) */}
+      {/* Layer 0: Desktop Background Image (GPU-promoted, zero blur cost) */}
       <div
         aria-hidden="true"
-        className="hidden lg:block absolute inset-0 z-0 overflow-hidden pointer-events-none select-none"
+        className="hidden lg:block absolute inset-0 z-0 overflow-hidden pointer-events-none select-none transform-gpu"
         style={{
           background:
             'radial-gradient(60% 70% at 50% 45%, #5d050a 0%, #2b0205 60%, #120102 100%)',
         }}
       >
-        <video
-          src="/assets/biteme/bg.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          className={`w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out ${
-            entered ? 'opacity-100' : 'opacity-0'
-          }`}
+        <img
+          src={BG_DESKTOP}
+          alt=""
+          fetchPriority="high"
+          loading="eager"
+          decoding="sync"
+          draggable={false}
+          className="w-full h-full object-cover object-center transform-gpu"
         />
 
-        {/* Subtle cinematic vignette */}
         <div
           className="absolute inset-0"
           style={{
@@ -187,34 +247,41 @@ export default function Hero() {
 
       {/* =========================================================================
           MOBILE & TABLET HERO LAYOUT (< 1024px)
-          Smooth touch scrolling + mobiletree nudged up so bottle meets the snake
+          GPU-friendly layers + isolated timer for smooth iPhone 13 scrolling
           ========================================================================= */}
       <div className="lg:hidden relative z-20 w-full h-full flex flex-col justify-between items-center px-5 pt-[88px] pb-6 sm:px-10 sm:pt-28 sm:pb-10 overflow-hidden bg-[#1C0501] touch-pan-y">
-        {/* Mobile Exported Rose Petals (1:1 Figma placement behind bottle & branch) */}
+        {/* Layer 0 (Mobile): Dedicated Mobile Background Image */}
+        <img
+          src={BG_MOBILE}
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+          loading="eager"
+          decoding="sync"
+          draggable={false}
+          className="pointer-events-none select-none absolute inset-0 z-0 w-full h-full object-cover object-center transform-gpu"
+        />
+
+        {/* Mobile Exported Rose Petals */}
         <img
           src="/assets/biteme/mobilepet.webp"
           alt=""
           aria-hidden="true"
           loading="eager"
-          decoding="async"
+          decoding="sync"
           draggable={false}
-          className={`pointer-events-none select-none absolute inset-0 z-[2] w-full h-full object-cover object-center transition-opacity duration-[1200ms] ease-out ${
-            entered ? 'opacity-100' : 'opacity-0'
-          }`}
+          className="pointer-events-none select-none absolute inset-0 z-[2] w-full h-full object-cover object-center transform-gpu"
         />
 
-        {/* Mobile Exported Branch & Golden Snake — slightly lowered for iPhone 13 */}
+        {/* Mobile Exported Branch & Golden Snake */}
         <img
           src="/assets/biteme/mobiletree.webp"
           alt="Coiled golden serpent over mossy branch and crimson roses"
           fetchPriority="high"
-          decoding="async"
+          loading="eager"
+          decoding="sync"
           draggable={false}
-          className={`pointer-events-none select-none absolute inset-x-0 bottom-[2%] sm:bottom-[5%] z-[4] w-full h-auto object-contain object-bottom transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            entered
-              ? 'opacity-100 translate-y-0'
-              : 'opacity-0 translate-y-6'
-          }`}
+          className="pointer-events-none select-none absolute inset-x-0 bottom-[2%] sm:bottom-[5%] z-[4] w-full h-auto object-contain object-bottom transform-gpu"
         />
 
         {/* Subtle bottom fade so timer & buttons stay crisp */}
@@ -229,7 +296,7 @@ export default function Hero() {
 
         {/* Top + Center Group */}
         <div className="relative z-10 flex-1 w-full flex flex-col items-center justify-center gap-3 sm:gap-6 min-h-0 pointer-events-none select-none">
-          {/* Wordmark — safely clears fixed navbar */}
+          {/* Wordmark */}
           <div className="w-full max-w-[290px] sm:max-w-[440px] flex justify-center shrink-0">
             <img
               src="/assets/biteme/text.png"
@@ -237,25 +304,23 @@ export default function Hero() {
               width={1514}
               height={504}
               fetchPriority="high"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
               draggable={false}
-              className={`w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)] transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[150ms] ${
-                entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+              className={`w-full h-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)] transition-opacity duration-[900ms] ease-out ${
+                entered ? 'opacity-100' : 'opacity-0'
               }`}
             />
           </div>
 
-          {/* Floating Ruby Heart Bottle + Halo */}
+          {/* Floating Ruby Heart Bottle + Zero-cost Radial Halo */}
           <div className="relative flex items-center justify-center w-full flex-1 min-h-0 max-h-[260px] sm:max-h-[390px]">
             <div
               aria-hidden="true"
-              className={`absolute w-[230px] h-[230px] sm:w-[340px] sm:h-[340px] rounded-full pointer-events-none transition-opacity duration-[1200ms] ease-out delay-[300ms] ${
-                entered ? 'opacity-100' : 'opacity-0'
-              }`}
+              className="absolute w-[240px] h-[240px] sm:w-[340px] sm:h-[340px] rounded-full pointer-events-none"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(220,38,56,0.36) 0%, rgba(160,16,32,0.14) 45%, transparent 72%)',
-                filter: 'blur(26px)',
+                  'radial-gradient(circle, rgba(220,38,56,0.34) 0%, rgba(160,16,32,0.12) 42%, rgba(0,0,0,0) 70%)',
               }}
             />
             <img
@@ -265,9 +330,10 @@ export default function Hero() {
               width={543}
               height={534}
               fetchPriority="high"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
               draggable={false}
-              className={`relative h-[96%] max-h-[250px] sm:max-h-[380px] w-auto object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.65)] transition-opacity duration-[1100ms] ease-out delay-[250ms] biteme-mobile-float ${
+              className={`relative h-[96%] max-h-[250px] sm:max-h-[380px] w-auto object-contain biteme-mobile-float transition-opacity duration-[900ms] ease-out ${
                 entered ? 'opacity-100' : 'opacity-0'
               }`}
             />
@@ -276,54 +342,28 @@ export default function Hero() {
 
         {/* Bottom Dock: Scarcity + Timer + Two Action Buttons */}
         <div
-          className={`relative z-20 w-full max-w-[380px] sm:max-w-[420px] flex flex-col items-center gap-2.5 sm:gap-3.5 shrink-0 pt-2 transition-all duration-[1000ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[400ms] ${
-            entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          className={`relative z-20 w-full max-w-[380px] sm:max-w-[420px] flex flex-col items-center gap-2.5 sm:gap-3.5 shrink-0 pt-2 transition-opacity duration-[900ms] ease-out ${
+            entered ? 'opacity-100' : 'opacity-0'
           }`}
         >
           <span className="text-[9.5px] sm:text-[11px] uppercase tracking-[0.22em] text-[#f4a3ac] font-semibold font-['Montserrat',sans-serif] text-center">
             Limited Edition · Only 500 Pieces Left
           </span>
 
-          {/* Segmented Glass Countdown Timer */}
-          <div
-            role="timer"
-            aria-live="off"
-            aria-label="Time remaining until drop"
-            className="w-full flex items-center justify-center px-4 py-2.5 sm:py-3 rounded-2xl bg-black/45 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
-          >
-            {timerUnits.map((unit, idx) => (
-              <React.Fragment key={unit.label}>
-                {idx > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="w-px h-6 sm:h-7 bg-white/15 mx-3.5 sm:mx-5"
-                  />
-                )}
-                <div className="flex flex-col items-center min-w-[36px] sm:min-w-[44px]">
-                  <span className="text-lg sm:text-2xl font-semibold text-white tabular-nums tracking-[0.04em] leading-none">
-                    {unit.value}
-                  </span>
-                  <span className="text-[8px] sm:text-[8.5px] uppercase tracking-[0.2em] text-white/55 font-medium mt-1">
-                    {unit.label}
-                  </span>
-                </div>
-              </React.Fragment>
-            ))}
-          </div>
+          <DropTimer variant="mobile" />
 
-          {/* Two Action Buttons */}
           <div className="grid grid-cols-2 gap-3 w-full">
             <button
               type="button"
               onClick={scrollToShowcase}
-              className="h-11 sm:h-13 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-xs sm:text-sm font-semibold font-['Montserrat',sans-serif] transition-all cursor-pointer shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
+              className="h-11 sm:h-13 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-xs sm:text-sm font-semibold font-['Montserrat',sans-serif] transition-transform cursor-pointer shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
             >
               Pre-book Now
             </button>
             <button
               type="button"
               onClick={scrollToShowcase}
-              className="h-11 sm:h-13 rounded-2xl bg-white/12 hover:bg-white/20 active:scale-[0.98] backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium font-['Montserrat',sans-serif] transition-all cursor-pointer"
+              className="h-11 sm:h-13 rounded-2xl bg-white/12 hover:bg-white/20 active:scale-[0.98] backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium font-['Montserrat',sans-serif] transition-transform cursor-pointer"
             >
               Explore
             </button>
@@ -332,7 +372,7 @@ export default function Hero() {
       </div>
 
       {/* =========================================================================
-          DESKTOP HERO STAGE (>= 1024px) — unchanged
+          DESKTOP HERO STAGE (>= 1024px)
           ========================================================================= */}
       <div className="hidden lg:block relative w-full h-full max-w-[1920px] mx-auto pointer-events-none select-none">
         {/* Layer 1: Centered BITE ME. Wordmark */}
@@ -347,12 +387,11 @@ export default function Hero() {
               width={1514}
               height={504}
               fetchPriority="high"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
               draggable={false}
-              className={`w-full h-full object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] will-change-transform transition-all duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[200ms] ${
-                entered
-                  ? 'opacity-100 translate-y-0 scale-100'
-                  : 'opacity-0 translate-y-6 scale-[0.97]'
+              className={`w-full h-full object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] transition-opacity duration-[1000ms] ease-out ${
+                entered ? 'opacity-100' : 'opacity-0'
               }`}
             />
           </div>
@@ -370,28 +409,24 @@ export default function Hero() {
               width={2172}
               height={724}
               fetchPriority="high"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
               draggable={false}
-              className={`w-full h-auto object-contain object-bottom will-change-transform transition-all duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                entered
-                  ? 'opacity-100 translate-y-0 scale-100'
-                  : 'opacity-0 translate-y-10 scale-[0.98]'
+              className={`w-full h-auto object-contain object-bottom transition-opacity duration-[1000ms] ease-out ${
+                entered ? 'opacity-100' : 'opacity-0'
               }`}
             />
           </div>
         </div>
 
-        {/* Layer 3: Enlarged Tilted Ruby Heart Bottle + Warm Crimson Halo */}
+        {/* Layer 3: Enlarged Tilted Ruby Heart Bottle + Zero-cost Radial Halo */}
         <div className="absolute left-1/2 -translate-x-1/2 top-[34%] xl:top-[33%] w-[27%] xl:w-[26%] max-w-[460px] aspect-[543/534] z-30">
           <div
             aria-hidden="true"
-            className={`absolute inset-[-18%] rounded-full pointer-events-none transition-opacity duration-[1400ms] ease-out delay-[350ms] ${
-              entered ? 'opacity-100' : 'opacity-0'
-            }`}
+            className="absolute inset-[-18%] rounded-full pointer-events-none"
             style={{
               background:
-                'radial-gradient(circle, rgba(220,38,56,0.32) 0%, rgba(160,16,32,0.12) 42%, transparent 72%)',
-              filter: 'blur(26px)',
+                'radial-gradient(circle, rgba(220,38,56,0.32) 0%, rgba(160,16,32,0.12) 42%, rgba(0,0,0,0) 70%)',
             }}
           />
 
@@ -406,9 +441,10 @@ export default function Hero() {
               width={543}
               height={534}
               fetchPriority="high"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
               draggable={false}
-              className={`w-full h-full object-contain rotate-[10.36deg] drop-shadow-[0_28px_48px_rgba(0,0,0,0.62)] transition-opacity duration-[1200ms] ease-out delay-[300ms] ${
+              className={`w-full h-full object-contain rotate-[10.36deg] drop-shadow-[0_24px_40px_rgba(0,0,0,0.58)] transition-opacity duration-[1000ms] ease-out ${
                 entered ? 'opacity-100' : 'opacity-0'
               }`}
             />
@@ -417,8 +453,8 @@ export default function Hero() {
 
         {/* Layer 4: Rotating Orbital "LIMITED EDITION" Badge + Center Pre-Book Button */}
         <div
-          className={`pointer-events-auto absolute right-[6%] top-[24%] z-40 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[500ms] ${
-            entered ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+          className={`pointer-events-auto absolute right-[6%] top-[24%] z-40 transition-opacity duration-[900ms] ease-out ${
+            entered ? 'opacity-100' : 'opacity-0'
           }`}
         >
           <div className="relative w-[148px] h-[148px] flex items-center justify-center">
@@ -450,7 +486,7 @@ export default function Hero() {
               type="button"
               onClick={scrollToShowcase}
               aria-label="Pre-book BITE ME. Limited Edition"
-              className="relative w-[82px] h-[82px] rounded-full bg-white/12 hover:bg-white/25 active:scale-95 backdrop-blur-md border border-white/35 text-white font-['Montserrat',sans-serif] font-semibold uppercase tracking-[0.1em] text-[10px] leading-tight flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
+              className="relative w-[82px] h-[82px] rounded-full bg-white/12 hover:bg-white/25 active:scale-95 backdrop-blur-md border border-white/35 text-white font-['Montserrat',sans-serif] font-semibold uppercase tracking-[0.1em] text-[10px] leading-tight flex flex-col items-center justify-center gap-0.5 transition-transform cursor-pointer shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
             >
               <span>Pre-book</span>
               <ArrowDownRight className="w-3 h-3 opacity-80" aria-hidden="true" />
@@ -458,42 +494,18 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* Layer 5: Segmented Glass Countdown + Secondary CTA (bottom-left) */}
+        {/* Layer 5: Isolated Segmented Glass Countdown + Secondary CTA (bottom-left) */}
         <div
-          className={`pointer-events-auto flex absolute left-[5%] bottom-8 z-40 items-center gap-3.5 transition-all duration-[1100ms] ease-[cubic-bezier(0.16,1,0.3,1)] delay-[650ms] ${
-            entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          className={`pointer-events-auto flex absolute left-[5%] bottom-8 z-40 items-center gap-3.5 transition-opacity duration-[900ms] ease-out ${
+            entered ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <div
-            role="timer"
-            aria-live="off"
-            aria-label="Time remaining until drop"
-            className="flex items-center px-4 py-2.5 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 font-['Montserrat',sans-serif]"
-          >
-            {timerUnits.map((unit, idx) => (
-              <React.Fragment key={unit.label}>
-                {idx > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="w-px h-6 bg-white/15 mx-3"
-                  />
-                )}
-                <div className="flex flex-col items-center min-w-[30px]">
-                  <span className="text-base font-semibold text-white tabular-nums tracking-[0.04em] leading-none">
-                    {unit.value}
-                  </span>
-                  <span className="text-[8px] uppercase tracking-[0.2em] text-white/55 font-medium mt-1">
-                    {unit.label}
-                  </span>
-                </div>
-              </React.Fragment>
-            ))}
-          </div>
+          <DropTimer variant="desktop" />
 
           <button
             type="button"
             onClick={scrollToShowcase}
-            className="h-[52px] px-5 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/20 text-[10px] uppercase tracking-[0.18em] text-white font-semibold font-['Montserrat',sans-serif] transition-all cursor-pointer"
+            className="h-[52px] px-5 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/20 text-[10px] uppercase tracking-[0.18em] text-white font-semibold font-['Montserrat',sans-serif] transition-transform cursor-pointer"
           >
             Explore
           </button>
