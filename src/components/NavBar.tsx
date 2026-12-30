@@ -142,7 +142,7 @@ export default function NavBar({
 
   const navLinks = [
     { label: 'Fragrances', path: '/fragrances' },
-    { label: 'Bite Me', path: '/bite-me', isNew: true },
+    { label: 'Bite Me', path: '/bite-me' },
     { label: 'Our Story', path: '/our-story' },
     ...(currentUser?.role === 'admin' && !isAdminPage ? [{ label: 'Admin', path: '/admin' }] : []),
   ]
@@ -332,13 +332,7 @@ export default function NavBar({
                 to="/bite-me"
                 className="flex items-center justify-between text-black hover:text-black/60 transition-colors py-3.5 font-medium"
               >
-                <span className="flex items-center gap-2">
-                  <span>BITE ME</span>
-                  <span
-                    aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-[#C81E32]"
-                  />
-                </span>
+                <span>BITE ME</span>
                 <span className="px-2 py-0.5 rounded-full bg-[#1C0501] text-[#f4a3ac] text-[9px] font-semibold tracking-[0.14em] uppercase">
                   New
                 </span>
@@ -491,15 +485,7 @@ export default function NavBar({
                           : 'text-black/65 hover:text-black hover:opacity-100'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>{link.label}</span>
-                        {'isNew' in link && link.isNew && (
-                          <span
-                            aria-hidden="true"
-                            className="w-1.5 h-1.5 rounded-full bg-[#C81E32]"
-                          />
-                        )}
-                      </span>
+                      <span>{link.label}</span>
                       {isActive && (
                         <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-black" />
                       )}
