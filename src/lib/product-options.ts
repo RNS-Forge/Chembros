@@ -4,6 +4,9 @@ export const EDITION_OPTION_CATEGORY = 'Edition Option'
 export const LINKED_STANDALONE_CATEGORY = 'Edition Option + Standalone'
 export const PREORDER_CATEGORY = 'Pre-Order'
 
+/** Toggle to show/hide the Bite Me 10ml travel bottle across the storefront. */
+export const SHOW_BITE_ME_10ML = false
+
 export type ProductPlacementMode = 'standalone' | 'linked' | 'both' | 'preorder'
 
 /**

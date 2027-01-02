@@ -27,6 +27,7 @@ import {
   isHiddenFromMainCatalog,
   isPouchProduct,
   isPreOrderProduct,
+  SHOW_BITE_ME_10ML,
 } from '../lib/product-options'
 
 // Assets - Imported with defensive fallback handling
@@ -214,10 +215,13 @@ export default function ProductDetail() {
     // Pair Bite Me 50ml & 10ml Pre-Order variants under "Select Bottle Size"
     if (isBiteMePreOrder(matched)) {
       const biteMeVariants = list
-        .filter((p) => isBiteMePreOrder(p))
+        .filter((p) => isBiteMePreOrder(p) && (SHOW_BITE_ME_10ML || !isBiteMeTravelVariant(p)))
         .sort((a, b) => Number(isBiteMeTravelVariant(a)) - Number(isBiteMeTravelVariant(b)))
       if (biteMeVariants.length > 1) {
         return { base: biteMeVariants[0], options: biteMeVariants, selectedId: matched.id }
+      }
+      if (!SHOW_BITE_ME_10ML && isBiteMeTravelVariant(matched) && biteMeVariants[0]) {
+        return { base: biteMeVariants[0], options: [], selectedId: null }
       }
       return { base: matched, options: [], selectedId: null }
     }
@@ -323,8 +327,16 @@ export default function ProductDetail() {
 
             if (isDetailBiteMe) {
               const biteMeVariants = allProducts
-                .filter((p) => isBiteMePreOrder(p))
+                .filter((p) => isBiteMePreOrder(p) && (SHOW_BITE_ME_10ML || !isBiteMeTravelVariant(p)))
                 .sort((a, b) => Number(isBiteMeTravelVariant(a)) - Number(isBiteMeTravelVariant(b)))
+
+              if (!SHOW_BITE_ME_10ML && isBiteMeTravelVariant(activeDetail)) {
+                const flagship = biteMeVariants[0]
+                if (flagship?.slug) {
+                  navigate(`/fragrances/${flagship.slug}`, { replace: true })
+                  return { activeDetail: flagship, canonicalProduct: flagship }
+                }
+              }
 
               if (biteMeVariants.length > 1) {
                 setArchiveOptions(biteMeVariants)

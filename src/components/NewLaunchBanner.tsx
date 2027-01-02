@@ -2,6 +2,7 @@
 
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
+import { SHOW_BITE_ME_10ML } from '../lib/product-options'
 
 export default function NewLaunchBanner() {
   return (
@@ -79,7 +80,7 @@ export default function NewLaunchBanner() {
                 className="hidden sm:block w-px h-7 bg-white/20"
               />
               <span className="hidden sm:inline text-white/65 text-xs font-medium tracking-[0.06em] uppercase">
-                50 ml &amp; 10 ml
+                {SHOW_BITE_ME_10ML ? '50 ml & 10 ml' : '50 ml'}
               </span>
             </div>
 

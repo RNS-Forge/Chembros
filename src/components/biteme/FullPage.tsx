@@ -9,7 +9,7 @@ import Hero from './Hero'
 import { useCart } from '../../context/CartContext'
 import { getProductsApi } from '../../services/api'
 import { trackViewItem } from '../../lib/analytics'
-import { isBiteMePreOrder, isBiteMeTravelVariant } from '../../lib/product-options'
+import { isBiteMePreOrder, isBiteMeTravelVariant, SHOW_BITE_ME_10ML } from '../../lib/product-options'
 import type { Product } from '../../types'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -543,8 +543,11 @@ export default function FullPage() {
         />
 
         <div
-          className="relative z-20 w-full max-w-[1920px] mx-auto aspect-[1920/2826] select-none"
-          style={{ containerType: 'inline-size' }}
+          className="relative z-20 w-full max-w-[1920px] mx-auto select-none"
+          style={{
+            containerType: 'inline-size',
+            aspectRatio: SHOW_BITE_ME_10ML ? '1920 / 2826' : '1920 / 2120',
+          }}
         >
           {/* ── TOP BANNER: "Built To Leave A Mark." (1583 × 725 @ left: 168, top: 177) ── */}
           <div
@@ -552,9 +555,9 @@ export default function FullPage() {
             className="absolute z-20 overflow-hidden backdrop-blur-md border border-white/10"
             style={{
               left: '8.75%',
-              top: '6.26%',
+              top: SHOW_BITE_ME_10ML ? '6.26%' : '6.13%',
               width: '82.45%',
-              height: '25.65%',
+              height: SHOW_BITE_ME_10ML ? '25.65%' : '34.20%',
               borderRadius: '2.604cqw',
               background:
                 'linear-gradient(227deg, rgba(239, 68, 68, 0.30) 6%, rgba(63, 63, 70, 0.30) 100%)',
@@ -630,22 +633,22 @@ export default function FullPage() {
             </div>
           </div>
 
-          {/* Scroll anchor right above both desktop product cards so bottles + details frame together */}
+          {/* Scroll anchor right above desktop product card(s) so bottle + details frame together */}
           <div
             id="biteme-products-desktop-top"
             aria-hidden="true"
             className="absolute inset-x-0 pointer-events-none scroll-mt-16"
-            style={{ top: '31.5%' }}
+            style={{ top: SHOW_BITE_ME_10ML ? '31.5%' : '40.0%' }}
           />
 
-          {/* ── PRODUCT CARD 1 (Left Glass Card: Flagship 50ml) ── */}
+          {/* ── PRODUCT CARD 1 (Flagship 50ml — left side of split layout when 10ml is hidden) ── */}
           <div
             className="absolute z-10 backdrop-blur-md border border-white/10"
             style={{
               left: '8.75%',
-              top: '35.92%',
-              width: '44.95%',
-              height: '19.00%',
+              top: SHOW_BITE_ME_10ML ? '35.92%' : '45.05%',
+              width: SHOW_BITE_ME_10ML ? '44.95%' : '41.5%',
+              height: SHOW_BITE_ME_10ML ? '19.00%' : '25.47%',
               borderRadius: '2.604cqw',
               background:
                 'radial-gradient(65% 75% at 50% 45%, rgba(160,16,32,0.28) 0%, rgba(12,2,4,0.45) 100%)',
@@ -663,14 +666,15 @@ export default function FullPage() {
             draggable={false}
             className="pointer-events-none select-none absolute z-30 object-contain origin-top-left rotate-[4.70deg] drop-shadow-[0_32px_48px_rgba(0,0,0,0.65)]"
             style={{
-              left: '16.23%',
-              top: '31.63%',
+              left: SHOW_BITE_ME_10ML ? '16.23%' : '13.9%',
+              top: SHOW_BITE_ME_10ML ? '31.63%' : '41.0%',
               width: '32.74%',
-              height: '21.86%',
+              height: SHOW_BITE_ME_10ML ? '21.86%' : '29.2%',
             }}
           />
 
-          {/* ── PRODUCT CARD 2 (Right Glass Card: Travel 10ml — optically balanced) ── */}
+          {/* ── PRODUCT CARD 2 (Right Glass Card: Travel 10ml — hidden when SHOW_BITE_ME_10ML is false) ── */}
+          {SHOW_BITE_ME_10ML && (
           <div
             className="absolute z-10 backdrop-blur-md border border-white/10"
             style={{
@@ -709,6 +713,7 @@ export default function FullPage() {
               }}
             />
           </div>
+          )}
 
           {/* ── SCATTERED MID PETALS OVERLAY ── */}
           <img
@@ -729,19 +734,27 @@ export default function FullPage() {
             }}
           />
 
-          {/* ── PRODUCT COPY, PRICE & CTAs (Shared row keeps dividers & buttons perfectly aligned) ── */}
+          {/* ── PRODUCT COPY, PRICE & CTAs (Side-by-side right panel when 10ml is hidden; shared row when both shown) ── */}
           <div
             id="biteme-products-desktop"
             className="absolute z-30 grid items-stretch"
             style={{
-              left: '8.75%',
-              top: '56.4%',
-              width: '82.45%',
-              gridTemplateColumns: '44.95fr 3.49fr 34.01fr',
+              left: SHOW_BITE_ME_10ML ? '8.75%' : '53.25%',
+              top: SHOW_BITE_ME_10ML ? '56.4%' : '45.05%',
+              width: SHOW_BITE_ME_10ML ? '82.45%' : '37.95%',
+              height: SHOW_BITE_ME_10ML ? undefined : '25.47%',
+              gridTemplateColumns: SHOW_BITE_ME_10ML ? '44.95fr 3.49fr 34.01fr' : '1fr',
             }}
           >
             {/* Left Product (50ml) */}
-            <div className="flex flex-col justify-between items-start gap-[1.1cqw] min-w-0">
+            <div
+              className={`flex flex-col min-w-0 ${
+                SHOW_BITE_ME_10ML
+                  ? 'justify-between items-start gap-[1.1cqw]'
+                  : 'justify-center items-start gap-[1.5cqw] bg-[#140302]/62 backdrop-blur-md border border-white/10 px-[2.4cqw] py-[2cqw]'
+              }`}
+              style={SHOW_BITE_ME_10ML ? undefined : { borderRadius: '2.604cqw' }}
+            >
             <div className="w-full">
               <div className="flex items-center flex-wrap gap-[0.7cqw]">
                 <span
@@ -827,6 +840,9 @@ export default function FullPage() {
             </div>
           </div>
 
+            {/* Spacer + Right Product (10ml) — hidden when SHOW_BITE_ME_10ML is false */}
+            {SHOW_BITE_ME_10ML && (
+            <>
             {/* Spacer matching exact gap between the two glass cards above */}
             <div aria-hidden="true" />
 
@@ -914,6 +930,8 @@ export default function FullPage() {
               </div>
             </div>
             </div>
+            </>
+            )}
           </div>
 
           {/* ── BOTTOM GLASSMORPHIC RESERVE BANNER ── */}
@@ -921,9 +939,9 @@ export default function FullPage() {
             className="absolute z-20 overflow-hidden backdrop-blur-md border border-white/10 flex flex-col justify-center"
             style={{
               left: '8.75%',
-              top: '80.82%',
+              top: SHOW_BITE_ME_10ML ? '80.82%' : '76.42%',
               width: '82.45%',
-              height: '11.32%',
+              height: SHOW_BITE_ME_10ML ? '11.32%' : '15.09%',
               borderRadius: '2.604cqw',
               paddingLeft: '5.26%',
               paddingRight: '5.26%',
@@ -1006,7 +1024,7 @@ export default function FullPage() {
                     fontSize: '0.938cqw',
                   }}
                 >
-                  Choose Edition
+                  {SHOW_BITE_ME_10ML ? 'Choose Edition' : 'Pre-book Now'}
                 </button>
               </div>
             </div>
@@ -1202,7 +1220,8 @@ export default function FullPage() {
           </div>
         </div>
 
-        {/* ── MOBILE PRODUCT CARD 2 (10ml) ── */}
+        {/* ── MOBILE PRODUCT CARD 2 (10ml) — hidden when SHOW_BITE_ME_10ML is false ── */}
+        {SHOW_BITE_ME_10ML && (
         <div className="relative z-10 flex flex-col gap-5">
           <div
             className="relative w-full rounded-[28px] sm:rounded-[32px] backdrop-blur-md border border-white/10 py-6 px-6 flex items-center justify-center min-h-[270px]"
@@ -1265,6 +1284,7 @@ export default function FullPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* ── MOBILE BOTTOM GLASSMORPHIC RESERVE BANNER ── */}
         <div
@@ -1317,7 +1337,7 @@ export default function FullPage() {
               onClick={handleScrollToProducts}
               className="w-full h-12 sm:h-14 rounded-2xl bg-white/95 hover:bg-white active:scale-[0.98] text-[#1C0501] text-sm sm:text-base font-semibold transition-all cursor-pointer shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
             >
-              Choose Edition
+              {SHOW_BITE_ME_10ML ? 'Choose Edition' : 'Pre-book Now'}
             </button>
           </div>
         </div>
